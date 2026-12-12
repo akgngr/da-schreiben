@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="tr">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Wortblatt · Almanca çalışma defteri</title
+  ><link rel="stylesheet" href="/style.css" />
+  <header class="home">
+    <strong><i data-lucide="book-open"></i>Wortblatt</strong>
+    <button id="library">
+      <i data-lucide="library"></i>Kitaplığım
+    </button>
+    <nav>
+      <button class="active"><i data-lucide="pen-line"></i>Yaz</button
+      ><button><i data-lucide="book-open-text"></i>Oku</button
+      ><button><i data-lucide="sparkles"></i>Analiz</button>
+    </nav>
+    <button id="format" aria-expanded="false" aria-controls="toolbar" title="Biçimlendirme">Aa</button>
+    <button id="panel" aria-controls="side" aria-expanded="false" title="Sağ paneli aç veya kapat"><i data-lucide="panel-right"></i></button>
+    <button id="status"></button
+    ><button class="primary" id="save">Kaydet</button><button id="new" title="Yeni sayfa">
+      <i data-lucide="plus"></i>
+    </button>
+  </header>
+  <main hidden>
+    <article>
+      <label id="folder"><i data-lucide="book-open"></i><input id="book" list="books" maxlength="70" placeholder="Kitap adı (isteğe bağlı)" /><datalist id="books"></datalist></label><div id="meta">
+        <span id="count"></span>
+      </div>
+      <input id="title" maxlength="100" placeholder="Başlıksız metin" />
+      <div id="toolbar"></div>
+      <div id="editor" lang="de"></div>
+    </article>
+    <aside id="side"><button id="collapse" title="Paneli kapat"><i data-lucide="x"></i></button>
+      <section id="words">
+        <h2>
+          <i data-lucide="bookmark"></i>Kelimelerim <small id="total"></small>
+        </h2>
+        <p>
+          Metinden bir kelime seçip Türkçe anlamını ekle. Anlamını görmek için
+          işaretli kelimeye tıkla.
+        </p>
+        <form hidden>
+          <b id="term"></b
+          ><input
+            id="meaning"
+            placeholder="Türkçe anlamı"
+            maxlength="250"
+            required
+          />
+          <div>
+            <button class="primary">Kaydet</button
+            ><button type="button" id="cancel">İptal</button
+            ><button type="button" id="remove">Sil</button>
+          </div>
+        </form>
+        <label
+          ><i data-lucide="search"></i
+          ><input id="search" placeholder="Kelime ara…" type="search"
+        /></label>
+        <div id="list"></div>
+      </section>
+      <section hidden id="analysis">
+        <h2><i data-lucide="sparkles"></i>Metin analizi</h2>
+        <p>
+          Ana fikri ve metinden anladıklarını kendi cümlelerinle Almanca yaz.
+        </p>
+        <textarea
+          lang="de"
+          maxlength="4000"
+          placeholder="In diesem Text geht es um …"
+        ></textarea
+        ><button class="primary" id="send">Analiz et</button>
+        <div id="feedback"></div>
+      </section>
+
+    </aside>
+  </main>
+  <div id="home">
+    <div id="hero">
+      <h1>Yazarak öğren</h1>
+      <p>Bir kitap seç, sayfa sayfa yaz. Sonra dönüp kendi kelimelerinle anlat.</p>
+      <button class="primary" id="start"><i data-lucide="plus"></i>Yeni sayfa</button>
+    </div>
+    <div id="heading"><h2>Kitaplığım</h2><button id="resume"></button></div>
+    <div id="pages"></div>
+  </div>
+  <div role="status" id="toast" hidden></div>
+  <script type="module" src="/app.js"></script>
+</html>

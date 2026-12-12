@@ -1,0 +1,14 @@
+{
+  "name": "da-schreiben",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "r2_buckets": [{ "binding": "BOOKS", "bucket_name": "da-schreiben" }],
+  "ai": { "binding": "AI" }
+}

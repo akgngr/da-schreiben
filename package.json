@@ -1,0 +1,24 @@
+{
+  "name": "da-schreiben",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/app.js --format=esm --bundle --minify --outfile=public/app.js",
+    "dev": "npm run build && wrangler dev --config local.json --local --persist-to .wrangler/development",
+    "deploy": "npm run build && wrangler deploy",
+    "test": "npm run build && node smoke.mjs"
+  },
+  "dependencies": {
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-highlight": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "jose": "^6.3.1",
+    "lucide": "^1.90.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0",
+    "wrangler": "^4.173.1"
+  }
+}

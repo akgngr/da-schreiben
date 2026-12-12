@@ -1,0 +1,12 @@
+<svg viewBox="0 0 450 175" xmlns="http://www.w3.org/2000/svg">
+<defs><path id="t" d="M0 0l-7 22 4-2-9 17 6-3-10 18h14v8h4v-8h14L6 34l6 3-9-17 4 2z"/></defs>
+<circle cx="306" cy="61" r="31" fill="#efcf8c"/>
+<path fill="#dbe5d8" d="M0 87L59 60 82 66 155 18 179 40 194 37 258 88 340 66 365 70 450 29V175H0"/>
+<path fill="#f3f6ef" d="M102 53L155 18 179 40 194 37 223 60 190 44 185 54 155 31 143 49 143 37"/>
+<path fill="#bbcebd" d="M0 60Q89 70 234 124L450 51V175H0"/>
+<path fill="#94b29e" d="M0 143Q190 74 288 104T450 119V175H0"/>
+<g fill="#739782"><use href="#t" x="385" y="58"/><use href="#t" x="410" y="37"/><use href="#t" x="435" y="48"/><path d="M0 175Q200 149 450 86V175"/></g>
+<path fill="#fff9df" d="M282 116V91l13-14 14 14v25z"/><path fill="#456d5b" d="M275 94l19-20h33l18 20h-6v15l-31 6V94l-14-14-13 14zm17 20v-12h6v12z"/>
+<g fill="#4d7662"><path d="M0 104Q145 116 345 175H0"/><use href="#t" x="20" y="43" transform="scale(1.35)"/><use href="#t" x="55" y="72"/><use href="#t" x="78" y="82"/><use href="#t" x="137" y="90"/></g>
+<path fill="none" stroke="#547562" stroke-width="1.7" d="M220 25q7-2 11 4 2-7 10-8m-38 15q5-1 8 3 2-5 7-6"/>
+</svg>

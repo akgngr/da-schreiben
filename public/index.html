@@ -79,19 +79,46 @@
         <div id="list"></div>
       </section>
       <section hidden id="analysis">
-        <h2><i data-lucide="sparkles"></i>Metinle çalış</h2>
-        <p>Metnindeki kelime ve dil bilgisi yapılarını örneklerle çalış.</p>
-        <button class="primary" id="study">Çalışma hazırla</button>
-        <div id="lesson"></div>
-        <h3>Sıra sende</h3>
-        <textarea
-          lang="de"
-          maxlength="4000"
-          placeholder="Almanca yanıtlarını veya özetini yaz…"
-        ></textarea>
-        <button class="primary" id="send">Yanıtımı değerlendir</button>
-        <div id="feedback"></div>
-        <p id="notice" role="status"></p>
+        <h2><i data-lucide="sparkles"></i>Almanca koçum</h2>
+        <div id="thread">
+          <details id="archive" hidden>
+            <summary>Önceki çalışma</summary>
+            <div></div>
+          </details>
+          <div id="welcome">
+            <h3>Birlikte çalışalım.</h3>
+            <p>
+              Metninden bir soruyla başlayalım. İstersen ilk soruyu sen sor.
+            </p>
+            <button class="primary" id="study">Bana soru sor</button>
+          </div>
+          <div id="messages" role="log" aria-label="Çalışma sohbeti"></div>
+          <div id="notice" role="status"></div>
+          <button id="stop" hidden>Durdur</button
+          ><button id="retry" hidden>Tekrar dene</button>
+        </div>
+        <div id="shortcuts">
+          <button id="hint">İpucu ver</button>
+          <button id="next">Yeni soru</button>
+          <button id="reset">Sıfırla</button>
+        </div>
+        <div id="compose">
+          <textarea
+            id="draft"
+            aria-label="Mesajın"
+            rows="2"
+            maxlength="4000"
+            placeholder="Cevabını yaz veya bir soru sor…"
+          ></textarea>
+          <button
+            id="send"
+            class="primary"
+            aria-label="Gönder"
+            title="Gönder (Enter)"
+          >
+            ↑
+          </button>
+        </div>
       </section>
     </aside>
   </main>

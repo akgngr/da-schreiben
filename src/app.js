@@ -67,12 +67,13 @@ function toast(msg) {
   $("#toast").hidden = false;
   toastTimer = setTimeout(() => ($("#toast").hidden = true), 3200);
 }
-async function request(path, data, method = "POST") {
+async function request(path, data, method = "POST", signal) {
   const res = await fetch(
     "/api/" + path,
     data
       ? {
           method,
+          signal,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
         }
@@ -340,6 +341,7 @@ function switchMode(i) {
   $("#words").hidden = i === 2;
   $("#analysis").hidden = i !== 2;
   $("form").hidden = true;
+  if (i === 2) renderChat();
   if (i === 2 && innerWidth <= 850) $("#analysis").scrollIntoView();
 }
 document
@@ -350,10 +352,6 @@ function count() {
   $("#count").textContent =
     (editor.getText().match(/\S+/g) || []).length + " kelime";
 }
-function clearFeedback() {
-  page.feedback = "";
-  $("#feedback").textContent = "";
-}
 function openPage(data, key = crypto.randomUUID(), tag = null) {
   clearTimeout(timer);
   clearTimeout(countTimer);
@@ -362,10 +360,18 @@ function openPage(data, key = crypto.randomUUID(), tag = null) {
   id = key;
   etag = tag;
   $("#title").value = page.title;
-  $("textarea").value = page.summary || "";
+  pending = null;
+  page.chat ??= [];
+  $("#draft").readOnly = false;
+  $("#draft").value = page.draft || "";
+  const old = [page.lesson, page.summary, page.feedback]
+    .filter(Boolean)
+    .join("\n\n");
+  $("#archive").hidden = !old;
+  $("#archive").open = false;
+  $("#archive div").textContent = old;
   $("#notice").textContent = "";
-  $("#lesson").textContent = page.lesson || "";
-  $("#feedback").textContent = page.feedback || "";
+  $("#retry").hidden = true;
   $("#search").value = "";
   showHome(false);
   $("#book").value = page.book || "";
@@ -374,8 +380,6 @@ function openPage(data, key = crypto.randomUUID(), tag = null) {
     extensions: [StarterKit.configure({ link: false }), Highlight, vocabulary],
     content: page.doc,
     onUpdate() {
-      if (page.feedback) clearFeedback();
-      if (page.lesson) $("#lesson").textContent = page.lesson = "";
       clearTimeout(countTimer);
       countTimer = setTimeout(count, 350);
       changed();
@@ -391,12 +395,6 @@ $("#title").oninput = (e) => {
   page.title = e.target.value;
   changed();
 };
-$("textarea").oninput = (e) => {
-  page.summary = e.target.value;
-  clearFeedback();
-  changed();
-};
-
 function showHome(home) {
   $("header").classList.toggle("home", home);
   $("#home").hidden = !home;
@@ -495,46 +493,109 @@ async function library() {
   }
 }
 $("#library").onclick = async () => {
+  if (pending) return toast("Yanıtı bekle veya durdur.");
   if (await save()) await library();
 };
-async function analyze(study) {
-  const text = editor.getText(),
-    target = page;
-  const summary = study ? "" : page.summary || "";
+let pending = null;
+const draft = $("#draft");
+function renderChat() {
+  $("#stop").hidden = !pending;
+  const thread = $("#thread");
+  const messages = $("#messages");
+  messages.replaceChildren();
+  for (const { role, content } of pending?.message
+    ? [...page.chat, { role: "user", content: pending.message }]
+    : page.chat) {
+    const bubble = document.createElement("div");
+    bubble.className = role === "user" ? "student" : "coach";
+    bubble.setAttribute(
+      "aria-label",
+      role === "user" ? "Sen" : "Almanca koçum",
+    );
+    bubble.textContent = content;
+    messages.append(bubble);
+  }
+  $("#welcome").hidden = !!pending || page.chat.length > 0;
+  $("#shortcuts").hidden = !page.chat.length;
+  for (const id of ["study", "hint", "next", "reset", "send", "retry"])
+    $("#" + id).disabled = !!pending;
+  $("#send").disabled = !!pending || !draft.value.trim();
+  thread.scrollTop = thread.scrollHeight;
+}
+draft.oninput = () => {
+  page.draft = draft.value;
+  $("#send").disabled = !!pending || !draft.value.trim();
+  changed();
+};
+async function chat(message = "", typed = false) {
+  if (pending || (typed && !message)) return;
+  const text = editor.getText();
   if (!text.trim()) return toast("Önce Almanca metnini yaz.");
-  if (!study && !summary.trim())
-    return toast("Almanca yanıtını veya özetini yaz.");
   if (text.length > 16000)
-    return toast("Analiz için metni 16.000 karaktere kısalt.");
+    return toast("Çalışmak için metni 16.000 karaktere kısalt.");
+  const target = page;
+  const turn = { message, typed, controller: new AbortController() };
+  pending = turn;
+  const history = page.chat.slice(-12);
+  draft.readOnly = typed;
+  if (typed) draft.value = "";
+  $("#retry").hidden = true;
   const notice = $("#notice");
-  (study ? $("#study") : $("#send")).textContent = "Hazırlanıyor…";
-  $("#study").disabled = $("#send").disabled = true;
-  notice.textContent = study ? "Çalışma hazırlanıyor…" : "Yanıtın inceleniyor…";
+  notice.textContent = "Koçun yazıyor…";
+  renderChat();
   try {
-    const result = await request("analyze", {
-      text,
-      summary,
-      lesson: study ? "" : page.lesson || "",
-    });
-    if (page !== target) return;
-    if (editor.getText() !== text || (!study && page.summary !== summary)) {
-      notice.textContent = "Metin değişti. Tekrar deneyebilirsin.";
-      return;
-    }
-    if (study) {
-      $("#lesson").textContent = page.lesson = result;
-      clearFeedback();
-    } else $("#feedback").textContent = page.feedback = result;
+    const response = await request(
+      "analyze",
+      { text, history, message },
+      "POST",
+      turn.controller.signal,
+    );
+    if (pending !== turn || target !== page) return;
+    if (text !== editor.getText())
+      throw Error("Metin değişti. Güncel metinle tekrar dene.");
+    if (message) page.chat.push({ role: "user", content: message });
+    page.chat.push({ role: "assistant", content: response });
+    if (typed) page.draft = draft.value;
     notice.textContent = "";
     changed();
   } catch (e) {
-    if (page === target) notice.textContent = e.message;
+    if (pending !== turn || target !== page) return;
+
+    if (typed) {
+      draft.value = page.draft = message;
+      changed();
+    }
+    notice.textContent =
+      e.name === "AbortError" ? "Yanıt durduruldu." : e.message;
+    $("#retry").hidden = typed;
+    $("#retry").onclick = () => chat(message);
   } finally {
-    $("#study").textContent = "Çalışma hazırla";
-    $("#send").textContent = "Yanıtımı değerlendir";
-    $("#study").disabled = $("#send").disabled = false;
+    if (pending === turn) {
+      pending = null;
+      draft.readOnly = false;
+      renderChat();
+      if (mode === 2 && typed) draft.focus({ preventScroll: true });
+    }
   }
 }
-$("#study").onclick = () => analyze(true);
-$("#send").onclick = () => analyze(false);
+$("#stop").onclick = () => pending?.controller.abort();
+$("#study").onclick = () => chat();
+$("#hint").onclick = () =>
+  chat("Cevabı söylemeden küçük bir ipucu verir misin?");
+$("#next").onclick = () => chat("Metinden farklı bir soru sor.");
+$("#send").onclick = () => chat(draft.value.trim(), true);
+draft.onkeydown = (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    $("#send").click();
+  }
+};
+$("#reset").onclick = () => {
+  if (!confirm("Bu sayfanın sohbet geçmişi silinsin mi?")) return;
+  page.chat = [];
+  $("#notice").textContent = "";
+  $("#retry").hidden = true;
+  renderChat();
+  changed();
+};
 await library();

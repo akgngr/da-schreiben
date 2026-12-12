@@ -2,7 +2,7 @@
 
 Almanca okuma ve yazma defteri. **Yazarak öğren** ekranında **Yeni sayfa** ile başla. Kitap adını gir veya mevcut kitaplardan seç. Sayfalar otomatik kaydedilir. **Kaydet** ile hemen kaydedebilirsin. **Kitaplığım** içinde kitapları genişleterek sayfaları oluşturma sırasıyla açabilirsin. Kitapsız kayıtlar **Bağımsız sayfalar** altında görünür. Metni seçerek açılan menüden biçimlendir. Tek kelime seçtiğinde **Anlam ekle** ile Türkçe karşılığını kaydet. Aynı metindeki aynı yazılışa sahip sözcükler büyük/küçük harf ayrımı olmadan işaretlenir. **Oku** modunda işaretli sözcüğe tıkla.
 
-**Analiz → Çalışma hazırla** ile Almanca metinden kelime, dil bilgisi ve alıştırma önerileri al. **Yanıtımı değerlendir** ile Almanca yanıtlarını veya özetini incelet. Workers AI’a metin (16.000 karaktere kadar), değerlendirmede ayrıca çalışma ve yanıt (4.000 karaktere kadar) gönderilir. Önerileri kontrol et, model hata yapabilir. Metni düzenleyince çalışma ve değerlendirme temizlenir.
+**Analiz** sekmesinde **Bana soru sor** ile başla veya kendi sorunu yaz. Enter gönderir, Shift+Enter yeni satır açar. İpucu isteyebilir veya başka soruya geçebilirsin. Workers AI her turda güncel metni (en fazla 16.000 karakter), son 12 mesajı ve yeni mesajı (en fazla 4.000 karakter) alır. Sohbet ve taslak sayfayla birlikte kaydedilir. Metni değiştirmek geçmişi silmez. Sıfırla yalnızca o sayfanın sohbetini temizler. Önceki sürümdeki çalışmalar ayrı gösterilir. Model hata yapabilir.
 
 ## Geliştirme
 

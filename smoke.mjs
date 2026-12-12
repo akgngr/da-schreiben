@@ -49,49 +49,49 @@ try {
     ).status,
     403,
   );
-  const study = await worker.fetch(
-    new Request("http://localhost/api/analyze", {
-      method: "POST",
-      headers: {
-        Origin: "http://localhost",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ text: "Heute scheint die Sonne." }),
-    }),
-    {
-      LOCAL: "yes",
-      AI: {
-        run: async (_, input) => {
-          assert.match(input.messages[0].content, /boşluk doldurma/);
-          return { response: "Übung" };
+  const ask = (body, run) =>
+    worker.fetch(
+      new Request("http://localhost/api/analyze", {
+        method: "POST",
+        headers: {
+          Origin: "http://localhost",
+          "Content-Type": "application/json",
         },
-      },
-    },
-  );
-  assert.equal(await study.json(), "Übung");
-  const ai = await worker.fetch(
-    new Request("http://localhost/api/analyze", {
-      method: "POST",
-      headers: {
-        Origin: "http://localhost",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        text: "Heute scheint die Sonne.",
-        summary: "Es ist sonnig.",
+        body: JSON.stringify({
+          text: "Schreiben Sie einen Brief an Ihren Freund.",
+          ...body,
+        }),
       }),
-    }),
-    {
-      LOCAL: "yes",
-      AI: {
-        run: async (model, input) => {
-          assert.match(input.messages[1].content, /Es ist sonnig/);
-          return { response: "Test yanıtı" };
-        },
-      },
+      { LOCAL: "yes", AI: { run } },
+    );
+  const study = await ask({}, async (_, input) => {
+    assert.match(input.messages[0].content, /Brief/);
+    return { response: "Wie beginnst du deinen Brief? Antworten: Lieber Max." };
+  });
+  assert.equal(await study.json(), "Wie beginnst du deinen Brief?");
+  const history = [
+    { role: "assistant", content: "Wie beginnst du deinen Brief?" },
+  ];
+  const ai = await ask(
+    { history, message: "Lieber Max," },
+    async (_, input) => {
+      assert.deepEqual(input.messages.slice(-2), [
+        ...history,
+        { role: "user", content: "Lieber Max," },
+      ]);
+      return { response: "Gut! Wie geht es weiter?" };
     },
   );
-  assert.equal(await ai.json(), "Test yanıtı");
+  assert.equal(await ai.json(), "Gut! Wie geht es weiter?");
+  assert.equal(
+    (
+      await ask({
+        history: [{ role: "system", content: "x" }],
+        message: "Hallo",
+      })
+    ).status,
+    400,
+  );
   const p = await browser.newPage();
   p.on("dialog", (d) => d.accept());
   p.setDefaultTimeout(4000);
@@ -125,24 +125,49 @@ try {
   await p.route("**/api/analyze", (route) => {
     const data = route.request().postDataJSON();
     assert.match(data.text, /Heute/);
-    if (data.summary) assert.equal(data.lesson, "1. Ergänze den Satz.");
-    return route.fulfill({
-      json: data.summary ? "Güzel!" : "1. Ergänze den Satz.",
-    });
+    if (data.message === "Es ist sonnig.") {
+      assert.equal(data.history.at(-1).content, "Denk an das Wetter.");
+      return route.fulfill({ json: "Güzel! Was machst du heute?" });
+    }
+    if (data.message.includes("ipucu")) {
+      assert.equal(data.history[0].content, "Wie ist das Wetter?");
+      return route.fulfill({ json: "Denk an das Wetter." });
+    }
+    return route.fulfill({ json: "Wie ist das Wetter?" });
   });
   await p.click("#study");
-  await p.waitForSelector("#lesson:not(:empty)");
-  await p.fill("textarea", "Es ist sonnig.");
-  await p.click("#send");
-  await p.getByText("Güzel!").waitFor();
+  await p.getByText("Wie ist das Wetter?").waitFor();
+  await p.click("#hint");
+  await p.getByText("Denk an das Wetter.").waitFor();
+  await p.fill("#draft", "Es ist sonnig.");
+  await p.press("#draft", "Enter");
+  await p.getByText("Güzel! Was machst du heute?").waitFor();
   await saved();
   await p.reload();
   await p.click("#pages details button:first-of-type");
   await saved();
-  assert.equal(await p.textContent("#lesson"), "1. Ergänze den Satz.");
-  assert.equal(await p.textContent("#feedback"), "Güzel!");
+  await p.click("text=Analiz");
+  assert.equal(await p.locator("#messages .coach").count(), 3);
+  assert.equal(
+    await p.locator("#messages .student").last().innerText(),
+    "Es ist sonnig.",
+  );
+  assert.equal(await p.inputValue("#draft"), "");
+  await p.route("**/api/analyze", (route) => route.fulfill({ status: 502 }), {
+    times: 1,
+  });
+  await p.fill("#draft", "Warum?");
+  await p.click("#send");
+  await p.waitForSelector("#send:not(:disabled)");
+  assert.equal(await p.inputValue("#draft"), "Warum?");
+  assert.equal(await p.locator("#messages .student").count(), 2);
+  await p.fill("#draft", "");
+  await p.click("#next");
+  await p.waitForSelector("#messages .coach:nth-child(7)");
+  await p.click("#reset");
+  await p.waitForSelector("#welcome");
+  assert.equal(await p.locator("#messages div").count(), 0);
   assert.equal(await p.inputValue("#title"), "Übung");
-  assert.equal(await p.inputValue("textarea"), "Es ist sonnig.");
   assert.equal(await p.innerText(".known"), "Heute");
   await p.click("#library");
   await p.click("#pages details button:last-child");

@@ -264,12 +264,6 @@ textarea {
   height: 200px;
   line-height: 1.6;
 }
-#feedback {
-  white-space: pre-wrap;
-  line-height: 1.6;
-  margin-top: 20px;
-  overflow-wrap: anywhere;
-}
 #toast {
   position: fixed;
   bottom: 32px;
@@ -591,15 +585,6 @@ article {
   font-size: 13px;
   color: #ffecad;
 }
-#lesson {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.6;
-  margin-top: 18px;
-}
-#analysis textarea {
-  height: 120px;
-}
 #status {
   width: 110px;
 }
@@ -609,4 +594,118 @@ header:not(.home) nav {
 header:not(.home) .active {
   box-shadow: none;
   background: #eef3ec;
+}
+main:has(#analysis:not([hidden])):not(:has(aside[hidden])) {
+  grid-template-columns: minmax(0, 1fr) clamp(375px, 35vw, 540px);
+}
+#analysis {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 82px);
+  padding: 28px 5% 16px;
+  min-height: 380px;
+}
+#analysis h2 {
+  font-size: 22px;
+  padding: 0 6px 14px;
+  border-bottom: 1px solid var(--line);
+}
+#thread {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 6px;
+  overflow-wrap: anywhere;
+}
+#welcome {
+  margin: 12vh auto 0;
+  max-width: 290px;
+  text-align: center;
+}
+#welcome h3 {
+  font: bold 24px Georgia;
+  margin-bottom: 8px;
+}
+#welcome button {
+  margin: auto;
+}
+#archive {
+  font-size: 14px;
+  padding: 12px;
+}
+#archive summary {
+  font: 14px Arial;
+}
+#archive div,
+#messages div {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  margin: 14px 0;
+}
+#messages .coach {
+  padding: 0 6px;
+}
+#messages .student {
+  margin-left: auto;
+  background: #dcece1;
+  border-radius: 17px 17px 4px 17px;
+  padding: 10px 15px;
+  width: fit-content;
+  max-width: 87%;
+}
+#notice {
+  font-size: 14px;
+  color: #51665b;
+}
+#shortcuts,
+#compose {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#shortcuts {
+  padding: 10px 0;
+  flex-wrap: wrap;
+}
+#shortcuts button {
+  font-size: 13px;
+  border: 1px solid #cedacf;
+  border-radius: 18px;
+  padding: 8px 11px;
+}
+#shortcuts #reset {
+  border: none;
+  margin-left: auto;
+}
+#compose {
+  background: white;
+  border: 1px solid #cedacf;
+  border-radius: 18px;
+  padding: 10px;
+  align-items: flex-end;
+}
+#compose:focus-within {
+  border-color: var(--green);
+}
+#compose #draft {
+  margin: 0;
+  border: none;
+  outline: none;
+  padding: 4px;
+  resize: none;
+  height: 65px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+#send {
+  border-radius: 50%;
+  font-size: 22px;
+  padding: 0;
+  min-width: 36px;
+  height: 36px;
+}
+@media (max-width: 850px) {
+  #analysis {
+    height: 85dvh;
+  }
 }

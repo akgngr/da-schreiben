@@ -4,6 +4,11 @@
   "compatibility_date": "2026-06-01",
   "workers_dev": false,
   "preview_urls": false,
+  "routes": [{ "pattern": "da.akgngr.com", "custom_domain": true }],
+  "vars": {
+    "ACCESS_TEAM": "akgngr",
+    "ACCESS_AUD": "44e61c3c7eedbeb00f8b42ef78cc787be9f1df186ba9e7b697ad574fa6ad00ee"
+  },
   "assets": {
     "directory": "public",
     "binding": "ASSETS",

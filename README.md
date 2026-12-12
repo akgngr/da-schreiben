@@ -12,7 +12,9 @@ Kitap adının yanındaki kalemle tüm sayfaların bağlı olduğu kitabı yenid
 
 Access korumalı `GET /api/dictionary?word=schreiben` aynı Worker üzerinde [Ferheng/FreeDict 0.2.2](https://github.com/freedict/fd-dictionaries/tree/master/deu-tur) verisini kullanır. Dış API anahtarı gerekmez. Tam sözcük eşleşmesi yapar, çekimli biçimler eksik olabilir. Veri GPL-2.0-or-later lisanslıdır. Kaynak, lisans ve dönüştürme betiği [public/freedict](public/freedict/) altında. `python3 public/freedict/build.py` dizini yeniden oluşturur.
 
-**Analiz** sekmesinde **Bana soru sor** ile başla veya kendi sorunu yaz. Enter gönderir, Shift+Enter yeni satır açar. İpucu isteyebilir veya başka soruya geçebilirsin. Workers AI her turda güncel metni (en fazla 16.000 karakter), son 12 mesajı ve yeni mesajı (en fazla 4.000 karakter) alır. Sohbet ve taslak sayfayla birlikte kaydedilir. Metni değiştirmek geçmişi silmez. Sıfırla yalnızca o sayfanın sohbetini temizler. Önceki sürümdeki çalışmalar ayrı gösterilir. Model hata yapabilir.
+**Analiz → Eğitimi başlat** ile kelime kartı, çoktan seçmeli soru, boşluk doldurma ve cümle sıralama etkinlikleri otomatik döngü halinde ilerler. İki yanlış denemeden sonra çözüm gösterilir. İlk deneme 10, ipucundan veya hatadan sonraki doğru yanıt 5 puandır. Duraklatıp serbest sohbete dönebilir, etkinlikleri tek tek seçebilirsin. Sıralamada kelimeleri sürükle veya dokun. Kaynak metin ve notların uygun olduğunda etkinlikler yerelde hazırlanır. Diğer sorular Workers AI kotasını kullanır. Sohbeti sıfırlamak puan ve eğitim ilerlemesini de temizler.
+
+**Açık uçlu soru sor** ile serbest sohbete başla veya kendi sorunu yaz. Sorular Almanca, gerektiğinde ipuçları ve dil bilgisi açıklamaları Türkçedir. Enter gönderir, Shift+Enter yeni satır açar. İpucu isteyebilir veya başka soruya geçebilirsin. Workers AI her turda güncel metni (en fazla 16.000 karakter), son 12 mesajı ve yeni mesajı (en fazla 4.000 karakter) alır. Sohbet ve taslak sayfayla birlikte kaydedilir. Metni değiştirmek geçmişi silmez. Sıfırla yalnızca o sayfanın sohbetini temizler. Önceki sürümdeki çalışmalar ayrı gösterilir. Model hata yapabilir.
 
 ## Geliştirme
 

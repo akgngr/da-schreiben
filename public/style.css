@@ -1027,3 +1027,243 @@ header nav svg,
     margin-right: 0;
   }
 }
+#analysis h2 {
+  font-size: 20px;
+  padding-right: 24px;
+}
+#score {
+  font: 600 12px Arial;
+  color: #85601f;
+  background: #fbebbf;
+  white-space: nowrap;
+  margin-left: auto;
+}
+#games {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 10px 0;
+}
+#games button {
+  justify-content: flex-start;
+  background: #fffefa;
+  border: 1px solid #dfe5dc;
+  padding: 9px 7px;
+  font: 550 12px Arial;
+  gap: 6px;
+}
+#games button:hover {
+  border-color: #82a291;
+}
+#games svg,
+.gameTitle svg {
+  width: 16px;
+  flex: none;
+}
+.choice svg {
+  color: #2e8569;
+}
+.order svg {
+  color: #b07726;
+}
+.gap svg {
+  color: #5278a4;
+}
+.card svg {
+  color: #9169a1;
+}
+#analysis #welcome {
+  margin-top: 5vh;
+}
+#messages .exercise {
+  background: #fffefa;
+  border: 1px solid #dbe3d8;
+  box-shadow: 0 3px 8px #2c423605;
+  border-radius: 16px;
+  padding: 15px;
+  display: grid;
+  gap: 9px;
+  white-space: normal;
+}
+#messages .gameTitle {
+  background: none;
+  min-height: 0;
+  height: auto;
+  padding: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  color: #61796f;
+  border-color: #e4e6df;
+}
+.exercise .prompt {
+  font: 600 19px/1.35 Georgia;
+  margin: 3px 0 6px;
+}
+.exercise button {
+  font-size: 14px;
+}
+.exercise .answer {
+  justify-content: flex-start;
+  text-align: left;
+  background: white;
+  border: 1px solid #d9e3da;
+  padding: 7px 10px;
+}
+.exercise .letter {
+  background: #ecf2e9;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 5px 8px;
+}
+.exercise .answer:hover,
+.exercise .tile:hover {
+  background: #e2eee5;
+}
+.exercise .answer.wrong,
+.exercise .mistake {
+  color: #9e4034;
+  background: #fff0eb;
+  opacity: 1;
+}
+.exercise .mistake,
+.exercise .result {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.exercise .result {
+  background: #e4f3df;
+  color: #2d6844;
+}
+#analysis .exercise p {
+  margin: 0;
+  font-size: 14px;
+}
+#analysis .exercise .solution {
+  font-size: 17px;
+  color: #22624f;
+}
+.exercise .gapInput {
+  width: 100%;
+  border: 1px solid #b5caba;
+  background: white;
+  padding: 11px;
+  border-radius: 9px;
+}
+#messages .exercise .target,
+#messages .exercise .bank,
+.exercise .tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  gap: 6px;
+}
+#messages .exercise .target {
+  border: 1px dashed #91b49b;
+  border-radius: 10px;
+  padding: 9px;
+  color: #61796f;
+  font-size: 13px;
+  min-height: 64px;
+  background: #f3f8f0;
+}
+#messages .exercise .bank {
+  min-height: 40px;
+}
+.exercise .tile {
+  cursor: grab;
+  border: 1px solid #dbe4db;
+  box-shadow: 0 2px #dce5dc;
+  background: white;
+  padding: 7px 9px;
+}
+.exercise .tools {
+  justify-content: space-between;
+}
+.exercise .tools button {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.exercise .flash {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 155px;
+  background: #f6ecfa;
+  color: #573966;
+  padding: 14px;
+}
+.exercise .flash b {
+  font: 600 25px Georgia;
+}
+.exercise .flash small {
+  background: transparent;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+}
+#analysis #shortcuts {
+  padding: 3px 0;
+}
+#analysis #shortcuts button {
+  font-size: 12px;
+  padding: 6px 10px;
+}
+#compose #draft {
+  height: 48px;
+}
+@media (min-width: 851px) {
+  #analysis {
+    height: calc(100dvh - 60px);
+    padding: 16px 4% 12px;
+  }
+  #side:has(#analysis:not([hidden])) {
+    min-height: 0;
+  }
+}
+@media (max-width: 850px) {
+  #analysis {
+    height: 100dvh;
+    padding: 14px 4%;
+  }
+}
+#course {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px;
+  align-items: center;
+  margin-top: 8px;
+}
+#train {
+  background: #215d49;
+  color: white;
+  border-radius: 20px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#train[aria-pressed="true"] {
+  background: #e2ebdf;
+  color: #254d40;
+}
+#phase {
+  text-align: right;
+  font-size: 12px;
+  color: #597669;
+}
+#steps {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 6px;
+  accent-color: #28755b;
+}
+#messages .gameTitle {
+  display: flex;
+  justify-content: flex-start;
+  gap: 7px;
+}
+#analysis:has(#train[aria-pressed="true"]) #thread {
+  padding-top: 2px;
+}

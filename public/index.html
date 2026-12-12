@@ -66,18 +66,29 @@
         <div id="list"></div>
       </section>
       <section hidden id="analysis">
-        <h2><i data-lucide="sparkles"></i>Almanca koçum</h2>
+        <h2>
+          <i data-lucide="sparkles"></i>Almanca koçum <small id="score"></small>
+        </h2>
+        <div id="course">
+          <button id="train">▶ Eğitimi başlat</button>
+          <span id="phase" role="status"></span>
+          <progress
+            id="steps"
+            max="4"
+            value="0"
+            aria-label="Tur ilerlemesi"
+          ></progress>
+        </div>
+        <div id="games" aria-label="Alıştırmalar"></div>
         <div id="thread">
           <details id="archive" hidden>
             <summary>Önceki çalışma</summary>
             <div></div>
           </details>
           <div id="welcome">
-            <h3>Birlikte çalışalım.</h3>
-            <p>
-              Metninden bir soruyla başlayalım. İstersen ilk soruyu sen sor.
-            </p>
-            <button class="primary" id="study">Bana soru sor</button>
+            <h3>Nasıl çalışalım?</h3>
+            <p>Yukarıdan bir oyun seç veya koçunla Almanca sohbet et.</p>
+            <button class="primary" id="study">Açık uçlu soru sor</button>
           </div>
           <div id="messages" role="log" aria-label="Çalışma sohbeti"></div>
           <div id="notice" role="status"></div>

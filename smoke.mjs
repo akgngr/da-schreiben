@@ -66,9 +66,14 @@ try {
     );
   const study = await ask({}, async (_, input) => {
     assert.match(input.messages[0].content, /Brief/);
+    assert.match(input.messages[0].content, /yalnızca Almanca/);
+    assert.match(input.messages[0].content, /Türkçeyi yalnızca gerektiğinde/);
+    assert.match(input.messages.at(-1).content, /Frage auf Deutsch/);
     return { response: "Wie beginnst du deinen Brief? Antworten: Lieber Max." };
   });
   assert.equal(await study.json(), "Wie beginnst du deinen Brief?");
+  const fallback = await ask({}, async () => ({ response: "CEFR: A2" }));
+  assert.equal(await fallback.json(), "Worum geht es in diesem Text?");
   const history = [
     { role: "assistant", content: "Wie beginnst du deinen Brief?" },
   ];
@@ -92,6 +97,22 @@ try {
     ).status,
     400,
   );
+  const quiz = {
+    question: "Was scheint heute?",
+    options: ["Die Sonne", "Der Mond", "Ein Stern", "Eine Lampe"],
+    answer: "Die Sonne",
+    hint: "Gökyüzünü düşün.",
+    why: "Sonne dişil bir isimdir.",
+  };
+  const multi = await ask(
+    { message: "hacim çoktan seçmeli bir soru sorarmısın" },
+    async () => ({ response: JSON.stringify(quiz) }),
+  );
+  assert.equal((await multi.json()).kind, "choice");
+  const invalid = await ask({ activity: "choice" }, async () => ({
+    response: JSON.stringify({ ...quiz, answer: "B" }),
+  }));
+  assert.equal(invalid.status, 502);
   const p = await browser.newPage();
   p.on("dialog", (d) => d.accept());
   p.setDefaultTimeout(4000);
@@ -126,6 +147,9 @@ try {
   await p.click("#block");
   await p.getByRole("menuitem", { name: "Yukarı taşı" }).click();
   assert.equal(await p.locator(".tiptap p").first().innerText(), "Zweiter");
+  await p.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => resolve())),
+  );
   await p.fill("#title", "Übung");
   await p.locator(".tiptap").fill("Heute scheint die Sonne.");
   await p
@@ -152,20 +176,22 @@ try {
   await p.route("**/api/analyze", (route) => {
     const data = route.request().postDataJSON();
     assert.match(data.text, /Heute/);
+    if (data.activity === "choice")
+      return route.fulfill({ json: { kind: "choice", ...quiz } });
     if (data.message === "Es ist sonnig.") {
-      assert.equal(data.history.at(-1).content, "Denk an das Wetter.");
+      assert.equal(data.history.at(-1).content, "Hava durumunu düşün.");
       return route.fulfill({ json: "Güzel! Was machst du heute?" });
     }
     if (data.message.includes("ipucu")) {
       assert.equal(data.history[0].content, "Wie ist das Wetter?");
-      return route.fulfill({ json: "Denk an das Wetter." });
+      return route.fulfill({ json: "Hava durumunu düşün." });
     }
     return route.fulfill({ json: "Wie ist das Wetter?" });
   });
   await p.click("#study");
   await p.getByText("Wie ist das Wetter?").waitFor();
   await p.click("#hint");
-  await p.getByText("Denk an das Wetter.").waitFor();
+  await p.getByText("Hava durumunu düşün.").waitFor();
   await p.fill("#draft", "Es ist sonnig.");
   await p.press("#draft", "Enter");
   await p.getByText("Güzel! Was machst du heute?").waitFor();
@@ -194,6 +220,52 @@ try {
   await p.click("#reset");
   await p.waitForSelector("#welcome");
   assert.equal(await p.locator("#messages div").count(), 0);
+  await p.fill("#draft", "çoktan seçmeli bir soru sorar mısın?");
+  await p.click("#send");
+  await p.getByRole("button", { name: /Der Mond/ }).click();
+  await p.waitForSelector(".mistake");
+  await p.getByRole("button", { name: /Die Sonne/ }).click();
+  assert.match(await p.innerText("#score"), /5 puan/);
+  await p.click("#games .gap");
+  await p.fill(".gapInput", "scheint");
+  await p.press(".gapInput", "Enter");
+  await p.click("#games .order");
+  await p
+    .locator(".bank .tile", { hasText: "Heute" })
+    .dragTo(p.locator(".target"));
+  await p.waitForSelector(".target .tile");
+  for (const word of ["scheint", "die", "Sonne."])
+    await p.locator(".bank .tile", { hasText: word }).click();
+  await p.click(".order .primary");
+  await p.click("#games .card");
+  await p.click(".flash");
+  assert.match(await p.innerText(".flash"), /bugün/);
+  await p.click("text=Biliyorum");
+  assert.match(await p.innerText("#score"), /35 puan/);
+  await saved();
+  await p.reload();
+  await p.click("#pages details > button:first-of-type");
+  await p.click("text=Analiz");
+  assert.match(await p.innerText("#score"), /35 puan/);
+  await p.click("#reset");
+  await p.click("#train");
+  await p.click(".flash");
+  await p.click("text=Biliyorum");
+  await p.waitForSelector(".answer");
+  await p.click("#train");
+  assert.equal(await p.getAttribute("#train", "aria-pressed"), "false");
+  await p.click("#train");
+  await p.getByRole("button", { name: /Die Sonne/ }).click();
+  await p.fill(".gapInput", "scheint");
+  await p.press(".gapInput", "Enter");
+  await p.waitForSelector(".bank .tile");
+  for (const word of ["Heute", "scheint", "die", "Sonne."])
+    await p.locator(".bank .tile", { hasText: word }).click();
+  await p.click(".order .primary");
+  assert.match(await p.innerText("#phase"), /2. tur/);
+  await p.click("#train");
+  await saved();
+  assert.match(await p.innerText("#score"), /40 puan/);
   assert.equal(await p.inputValue("#title"), "Übung");
   assert.equal(await p.innerText(".known"), "Heute");
   await p.click("#library");

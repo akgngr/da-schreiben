@@ -1,3 +1,13 @@
+import {
+  gameDock,
+  renderGame,
+  prepare,
+  describe,
+  fallbackGame,
+  localGame,
+  modes,
+} from "./games.js";
+import { activityType } from "./exercises.js";
 import { installBlocks } from "./blocks.js";
 import { Editor, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -382,6 +392,8 @@ for (const [icon, title, cmd, mark] of [
 }
 function panel(open) {
   $("aside").hidden = !open;
+  if (!open) clearTimeout(autoTimer);
+  else if (mode === 2) scheduleTraining();
   $("#panel").setAttribute("aria-expanded", String(open));
 }
 $("#panel").onclick = () => {
@@ -476,6 +488,7 @@ function showHome(home) {
   $("form").hidden = true;
   $("#toast").hidden = true;
   if (home) {
+    clearTimeout(autoTimer);
     document.title = "Wortblatt · Kitaplığım";
     blocks.close();
   }
@@ -684,12 +697,86 @@ $("#library").onclick = async () => {
 };
 let pending = null;
 const draft = $("#draft");
+gameDock($("#games"), chat);
+const sequence = ["card", "choice", "gap", "order"];
+let autoTimer;
+function scheduleTraining(delay = 0) {
+  clearTimeout(autoTimer);
+  const target = page;
+  if (
+    !page?.training?.active ||
+    pending ||
+    mode !== 2 ||
+    $("aside").hidden ||
+    $("main").hidden
+  )
+    return;
+  autoTimer = setTimeout(() => {
+    if (
+      page !== target ||
+      !page.training?.active ||
+      pending ||
+      mode !== 2 ||
+      $("main").hidden ||
+      $("aside").hidden ||
+      document.hidden
+    )
+      return;
+    const step = page.training.step;
+    const current = page.chat.at(-1)?.game;
+    if (current?.step === step && !current.finished) return;
+    const kind = sequence[step % sequence.length];
+    chat(modes[kind][2], false, kind, true);
+  }, delay);
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) scheduleTraining();
+});
+$("#train").onclick = () => {
+  const text = editor.getText().trim();
+  if (!page.training?.active && (!text || text.length > 16000))
+    return toast("Eğitim için 1–16.000 karakterlik metin yaz.");
+  page.training ??= { step: 0, active: false };
+  page.training.active = !page.training.active;
+  if (!page.training.active && pending?.automatic) pending.controller.abort();
+  $("#notice").textContent = "";
+  $("#retry").hidden = true;
+  changed();
+  renderChat();
+  scheduleTraining();
+};
 function renderChat() {
+  const training = page.training;
+  const running = !!training?.active;
+  $("#train").disabled = !!pending && !pending.automatic;
+  $("#train").textContent = running
+    ? "Ⅱ Duraklat"
+    : training
+      ? "▶ Devam et"
+      : "▶ Eğitimi başlat";
+  $("#train").setAttribute("aria-pressed", String(running));
+  $("#phase").textContent = training
+    ? Math.floor(training.step / 4) +
+      1 +
+      ". tur · " +
+      ((training.step % 4) + 1) +
+      "/4"
+    : "4 etkinlik · Otomatik";
+  $("#steps").value = training?.step % 4 || 0;
+  $("#steps").hidden = !training;
+  $("#games").hidden = running;
+  $("#compose").hidden = running;
+  $("#shortcuts").hidden = running || !page.chat.length;
+  $("#score").textContent =
+    "★ " + page.chat.reduce((n, m) => n + (m.game?.points || 0), 0) + " puan";
+  for (const b of document.querySelectorAll("#games button"))
+    b.disabled = !!pending;
+  const last = page.chat.at(-1)?.game;
   $("#stop").hidden = !pending;
   const thread = $("#thread");
   const messages = $("#messages");
   messages.replaceChildren();
-  for (const { role, content } of pending?.message
+  for (const { role, content, game } of pending?.message && !pending.automatic
     ? [...page.chat, { role: "user", content: pending.message }]
     : page.chat) {
     const bubble = document.createElement("div");
@@ -698,31 +785,78 @@ function renderChat() {
       "aria-label",
       role === "user" ? "Sen" : "Almanca koçum",
     );
-    bubble.textContent = content;
+    if (game) {
+      const active = game === last && !pending;
+      bubble.append(
+        renderGame(
+          game,
+          active,
+          (refresh = true) => {
+            if (
+              game.finished &&
+              game.step !== undefined &&
+              game.step === page.training?.step
+            ) {
+              page.training.step++;
+              scheduleTraining(2200);
+            }
+            changed();
+            if (refresh) renderChat();
+          },
+          running ? null : () => chat(modes[game.kind][2], false, game.kind),
+        ),
+      );
+    } else bubble.textContent = content;
     messages.append(bubble);
   }
   $("#welcome").hidden = !!pending || page.chat.length > 0;
-  $("#shortcuts").hidden = !page.chat.length;
+
   for (const id of ["study", "hint", "next", "reset", "send", "retry"])
     $("#" + id).disabled = !!pending;
   $("#send").disabled = !!pending || !draft.value.trim();
+  $("#hint").hidden = !!last;
+  $("#next").hidden = !!last;
   thread.scrollTop = thread.scrollHeight;
+  const current = messages.lastElementChild?.querySelector(".exercise");
+  if (current && current.offsetHeight > thread.clientHeight && !last.attempts)
+    thread.scrollTop +=
+      current.getBoundingClientRect().top -
+      thread.getBoundingClientRect().top -
+      6;
 }
 draft.oninput = () => {
   page.draft = draft.value;
   $("#send").disabled = !!pending || !draft.value.trim();
   changed();
 };
-async function chat(message = "", typed = false) {
+async function chat(
+  message = "",
+  typed = false,
+  activity = activityType(message),
+  automatic = false,
+) {
   if (pending || (typed && !message)) return;
   const text = editor.getText();
+  if (automatic && (!text.trim() || text.length > 16000)) {
+    page.training.active = false;
+    changed();
+    renderChat();
+  }
   if (!text.trim()) return toast("Önce Almanca metnini yaz.");
   if (text.length > 16000)
     return toast("Çalışmak için metni 16.000 karaktere kısalt.");
   const target = page;
-  const turn = { message, typed, controller: new AbortController() };
+  const turn = { message, typed, automatic, controller: new AbortController() };
   pending = turn;
-  const history = page.chat.slice(-12);
+  const history = page.chat
+    .slice(-12)
+    .flatMap(({ role, content, game }) => {
+      const item = { role, content: game ? describe(game) : content };
+      return game?.step === undefined
+        ? [item]
+        : [{ role: "user", content: modes[game.kind][2] }, item];
+    })
+    .slice(-12);
   draft.readOnly = typed;
   if (typed) draft.value = "";
   $("#retry").hidden = true;
@@ -730,31 +864,51 @@ async function chat(message = "", typed = false) {
   notice.textContent = "Koçun yazıyor…";
   renderChat();
   try {
-    const response = await request(
-      "analyze",
-      { text, history, message },
-      "POST",
-      turn.controller.signal,
-    );
+    const response =
+      localGame(activity, text, page) ||
+      (await request(
+        "analyze",
+        { text, history, message, activity },
+        "POST",
+        turn.controller.signal,
+      ).catch((error) => {
+        if (!activity || turn.controller.signal.aborted) throw error;
+        const local = fallbackGame(activity, text, target);
+        if (!local) throw error;
+        return local;
+      }));
     if (pending !== turn || target !== page) return;
     if (text !== editor.getText())
       throw Error("Metin değişti. Güncel metinle tekrar dene.");
-    if (message) page.chat.push({ role: "user", content: message });
-    page.chat.push({ role: "assistant", content: response });
+    if (automatic) response.step = page.training.step;
+    if (message && !automatic)
+      page.chat.push({ role: "user", content: message });
+    if (typeof response === "string")
+      page.chat.push({ role: "assistant", content: response });
+    else
+      page.chat.push({
+        role: "assistant",
+        game: prepare(response),
+        content: response.question,
+      });
     if (typed) page.draft = draft.value;
     notice.textContent = "";
     changed();
   } catch (e) {
     if (pending !== turn || target !== page) return;
 
+    if (automatic) {
+      page.training.active = false;
+      changed();
+    }
     if (typed) {
       draft.value = page.draft = message;
       changed();
     }
     notice.textContent =
       e.name === "AbortError" ? "Yanıt durduruldu." : e.message;
-    $("#retry").hidden = typed;
-    $("#retry").onclick = () => chat(message);
+    $("#retry").hidden = typed || automatic;
+    $("#retry").onclick = () => chat(message, false, activity);
   } finally {
     if (pending === turn) {
       pending = null;
@@ -767,8 +921,8 @@ async function chat(message = "", typed = false) {
 $("#stop").onclick = () => pending?.controller.abort();
 $("#study").onclick = () => chat();
 $("#hint").onclick = () =>
-  chat("Cevabı söylemeden küçük bir ipucu verir misin?");
-$("#next").onclick = () => chat("Metinden farklı bir soru sor.");
+  chat("Cevabı söylemeden Türkçe küçük bir ipucu verir misin?");
+$("#next").onclick = () => chat("Stell mir eine andere Frage zum Text.");
 $("#send").onclick = () => chat(draft.value.trim(), true);
 draft.onkeydown = (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
@@ -779,6 +933,8 @@ draft.onkeydown = (e) => {
 $("#reset").onclick = () => {
   if (!confirm("Bu sayfanın sohbet geçmişi silinsin mi?")) return;
   page.chat = [];
+  delete page.training;
+  clearTimeout(autoTimer);
   $("#notice").textContent = "";
   $("#retry").hidden = true;
   renderChat();

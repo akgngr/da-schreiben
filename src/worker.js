@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
-let keys;
+let keys, dictionary;
 async function identity(req, env) {
   if (
     env.LOCAL === "yes" &&
@@ -37,6 +37,21 @@ export default {
     const prefix = encodeURIComponent(user) + "/";
     const json = (data) =>
       Response.json(data, { headers: { "Cache-Control": "no-store" } });
+    if (pathname === "/api/dictionary" && req.method === "GET") {
+      const term = new URL(req.url).searchParams
+        .get("word")
+        ?.normalize("NFC")
+        .toLowerCase();
+      if (!/^[\p{L}\p{M}-]{1,80}$/u.test(term || "")) return fail(400);
+      if (!dictionary) {
+        const asset = await env.ASSETS.fetch(
+          new URL("/freedict/terms.json", origin).href,
+        );
+        if (!asset.ok) return fail(502);
+        dictionary = await asset.json();
+      }
+      return json(Object.hasOwn(dictionary, term) ? dictionary[term] : []);
+    }
     const bucket = env.BOOKS;
     if (pathname === "/api/pages" && req.method === "GET") {
       let cursor,

@@ -1,3 +1,4 @@
+import { installBlocks } from "./blocks.js";
 import { Editor, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Highlight from "@tiptap/extension-highlight";
@@ -7,7 +8,8 @@ import {
   createIcons,
   createElement,
   BookOpen,
-  Library,
+  ArrowLeft,
+  GripVertical,
   PanelRight,
   X,
   PenLine,
@@ -22,11 +24,14 @@ import {
   Highlighter,
   Pencil,
   CloudCheck,
+  FileText,
+  ChevronRight,
 } from "lucide";
 createIcons({
   icons: {
     BookOpen,
-    Library,
+    ArrowLeft,
+    GripVertical,
     PanelRight,
     X,
     PenLine,
@@ -61,10 +66,29 @@ let page,
   selected;
 const lower = (s) => s.toLocaleLowerCase("de");
 const find = (w) => page.words.find(([key]) => lower(key) === lower(w));
-function toast(msg) {
+function place(el, rect) {
+  const { width, height } = el.getBoundingClientRect();
+  el.style.left =
+    Math.max(
+      8,
+      Math.min(innerWidth - width - 8, rect.left + (rect.width - width) / 2),
+    ) + "px";
+  el.style.top =
+    Math.max(
+      8,
+      rect.top > height + 12
+        ? rect.top - height - 10
+        : Math.min(innerHeight - height - 8, rect.bottom + 10),
+    ) + "px";
+}
+function toast(msg, anchor) {
+  const box = $("#toast");
+  box.removeAttribute("style");
+  box.classList.toggle("anchored", !!anchor);
   clearTimeout(toastTimer);
   $("#toast").textContent = msg;
   $("#toast").hidden = false;
+  if (anchor) place(box, anchor.getBoundingClientRect());
   toastTimer = setTimeout(() => ($("#toast").hidden = true), 3200);
 }
 async function request(path, data, method = "POST", signal) {
@@ -178,17 +202,47 @@ const vocabulary = Extension.create({
     ];
   },
 });
-function select(word, focus) {
+let lookupId = 0;
+async function lookup(word) {
+  const n = ++lookupId;
+  const list = $("#suggestions");
+  list.textContent = "Sözlükte aranıyor…";
+  try {
+    const options = await request(
+      "dictionary?word=" + encodeURIComponent(word),
+    );
+    if (n !== lookupId) return;
+    list.textContent = options.length
+      ? ""
+      : "Eşleşme yok. Anlamı kendin yazabilirsin.";
+    for (const option of options) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = option;
+      b.onclick = () => {
+        $("#meaning").value = option;
+        $("#meaning").focus();
+      };
+      list.append(b);
+    }
+  } catch {
+    if (n === lookupId)
+      list.textContent = "Sözlük açılamadı. Anlamı kendin yazabilirsin.";
+  }
+}
+function select(word, rect) {
   hideMenu();
-  panel(true);
+  $("#toast").hidden = true;
   selected = find(word)?.[0] || word;
   $("form").hidden = false;
   $("#term").textContent = selected;
   $("#meaning").value = find(word)?.[1] || "";
   $("#remove").hidden = !find(word);
-  $("aside").scrollTop = 0;
-  if (focus) $("#meaning").focus();
-  if (innerWidth <= 850) $("form").scrollIntoView({ block: "center" });
+  lookup(word).then(() => {
+    if (!$("form").hidden && selected === word) place($("form"), rect);
+  });
+  place($("form"), rect);
+  $("#meaning").focus({ preventScroll: true });
 }
 function render() {
   $("#total").textContent = page.words.length;
@@ -202,7 +256,7 @@ function render() {
     term.textContent = w;
     span.append(term, m);
     b.append(span, createElement(Pencil));
-    b.onclick = () => select(w, true);
+    b.onclick = () => select(w, b.getBoundingClientRect());
     $("#list").append(b);
   }
   if (!$("#list").children.length)
@@ -229,7 +283,7 @@ $("#remove").onclick = () => updateWord();
 $("#editor").onclick = (e) => {
   const word = e.target.closest(".known")?.dataset.word;
   if (word && (mode !== 0 || editor.state.selection.empty))
-    toast(word + " · " + find(word)[1]);
+    toast(word + " · " + find(word)[1], e.target.closest(".known"));
 };
 const menu = $("#toolbar");
 let frame,
@@ -255,7 +309,7 @@ function updateMenu() {
   const define = $("#define");
   define.hidden = !single;
   define.textContent = single && find(word) ? "Anlamı düzenle" : "Anlam ekle";
-  define.onclick = () => select(word, true);
+  define.onclick = () => select(word, rect);
   for (const button of menu.querySelectorAll("[data-mark]")) {
     button.hidden = mode !== 0;
     button.classList.toggle("on", editor.isActive(button.dataset.mark));
@@ -283,6 +337,8 @@ document.addEventListener("selectionchange", () => {
   else scheduleMenu();
 });
 document.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest("#definition,#toolbar")) $("form").hidden = true;
+  $("#toast").hidden = true;
   dragging = $("#editor").contains(e.target);
   if (!menu.contains(e.target)) hideMenu();
 });
@@ -294,9 +350,16 @@ document.addEventListener("pointercancel", () => {
   dragging = false;
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") hideMenu();
+  if (e.key === "Escape") {
+    hideMenu();
+    $("form").hidden = true;
+    $("#toast").hidden = true;
+  }
 });
-window.addEventListener("scroll", hideMenu);
+window.addEventListener("scroll", () => {
+  hideMenu();
+  $("#toast").hidden = true;
+});
 window.addEventListener("resize", hideMenu);
 menu.onmousedown = (e) => e.preventDefault();
 for (const [icon, title, cmd, mark] of [
@@ -330,7 +393,10 @@ $("#collapse").onclick = () => {
 };
 function switchMode(i) {
   mode = i;
-  $("#book").readOnly = i !== 0;
+  window.getSelection()?.removeAllRanges();
+  $("#panel").hidden = i === 0;
+  blocks.close();
+  $("#toast").hidden = true;
   document
     .querySelectorAll("nav button")
     .forEach((el, j) => el.classList.toggle("active", i === j));
@@ -341,6 +407,7 @@ function switchMode(i) {
   $("#words").hidden = i === 2;
   $("#analysis").hidden = i !== 2;
   $("form").hidden = true;
+  if (i !== 0) count();
   if (i === 2) renderChat();
   if (i === 2 && innerWidth <= 850) $("#analysis").scrollIntoView();
 }
@@ -374,12 +441,14 @@ function openPage(data, key = crypto.randomUUID(), tag = null) {
   $("#retry").hidden = true;
   $("#search").value = "";
   showHome(false);
-  $("#book").value = page.book || "";
+  document.title = (page.title || "Başlıksız sayfa") + " · Wortblatt";
   editor = new Editor({
     element: $("#editor"),
+    editorProps: { attributes: { "aria-label": "Almanca metin" } },
     extensions: [StarterKit.configure({ link: false }), Highlight, vocabulary],
     content: page.doc,
     onUpdate() {
+      blocks.update();
       clearTimeout(countTimer);
       countTimer = setTimeout(count, 350);
       changed();
@@ -391,23 +460,57 @@ function openPage(data, key = crypto.randomUUID(), tag = null) {
   if (!tag) $("#status").textContent = "Yeni sayfa";
   else $("#status").replaceChildren(createElement(CloudCheck), "Kaydedildi");
 }
+$("#title").onkeydown = (e) => {
+  if (!mode && e.key === "Enter") {
+    e.preventDefault();
+    editor.commands.focus("start");
+  }
+};
 $("#title").oninput = (e) => {
   page.title = e.target.value;
+  document.title = (page.title || "Başlıksız sayfa") + " · Wortblatt";
   changed();
 };
 function showHome(home) {
+  $("form").hidden = true;
+  $("#toast").hidden = true;
+  if (home) {
+    document.title = "Wortblatt · Kitaplığım";
+    blocks.close();
+  }
   $("header").classList.toggle("home", home);
   $("#home").hidden = !home;
   $("main").hidden = home;
   window.scrollTo(0, 0);
 }
-$("#book").oninput = (e) => {
-  page.book = e.target.value;
-  changed();
+const blocks = installBlocks(
+  () => editor,
+  () => mode === 0,
+);
+const bookNames = new Set();
+$("#newBook").onclick = () => {
+  $("#book").value = "";
+  $("#book").setCustomValidity("");
+  $("#create").showModal();
+  $("#book").focus();
 };
-$("#save").onclick = async () => {
-  if (!etag && !dirty && !saving) changed();
-  if (await save()) toast("Sayfa kitaplığına kaydedildi.");
+$("#dismiss").onclick = () => $("#create").close();
+$("#book").onkeydown = (e) => {
+  if (e.key === "Enter") $("#createBook").click();
+};
+$("#createBook").onclick = () => {
+  const name = $("#book").value.trim();
+  $("#book").setCustomValidity(
+    !name
+      ? "Kitap adı yaz."
+      : bookNames.has(name)
+        ? "Bu kitap zaten var. Kitaplıktan sayfa ekleyebilirsin."
+        : "",
+  );
+  if (!$("#book").reportValidity()) return;
+  $("#create").close();
+  start(name);
+  changed();
 };
 function start(book = "") {
   openPage({
@@ -417,7 +520,7 @@ function start(book = "") {
     book,
     created: new Date().toISOString(),
   });
-  $(book ? "#title" : "#book").focus();
+  $("#title").focus();
 }
 $("#start").onclick = () => start();
 async function load(item) {
@@ -442,7 +545,7 @@ async function library() {
   try {
     const pages = await request("pages");
     tree.replaceChildren();
-    $("#books").replaceChildren();
+    bookNames.clear();
     if (!pages.length) {
       const example = document.createElement("button");
       example.textContent = "Örnek metni aç · " + sample.title;
@@ -459,12 +562,13 @@ async function library() {
       groups.get(item.book).push(item);
     }
     for (const [book, items] of groups) {
-      if (book) $("#books").append(new Option(book, book));
+      if (book) bookNames.add(book);
       const branch = document.createElement("details");
       const summary = document.createElement("summary");
       const count = document.createElement("small");
       count.textContent = items.length;
       summary.append(
+        createElement(ChevronRight),
         createElement(BookOpen),
         book || "Bağımsız sayfalar",
         count,
@@ -476,7 +580,9 @@ async function library() {
         const btn = document.createElement("button");
         const date = document.createElement("time");
         date.textContent = new Date(item.date).toLocaleDateString("tr-TR");
-        btn.append(item.title || "Başlıksız sayfa", date);
+        const name = document.createElement("span");
+        name.textContent = item.title || "Başlıksız sayfa";
+        btn.append(createElement(FileText), name, date);
         btn.onclick = () => load(item);
         branch.append(btn);
       }

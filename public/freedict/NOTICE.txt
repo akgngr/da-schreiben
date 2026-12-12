@@ -1,0 +1,7 @@
+German-Turkish Ferheng/FreeDict Dictionary 0.2.2
+Copyright (C) 1999-2017 by various authors. Author and maintainer: Erdal Ronahi.
+https://github.com/freedict/fd-dictionaries/tree/master/deu-tur
+GPL version 2 or later. No warranty. See COPYING.txt.
+2026-12-12: Wortblatt extracted lowercase headwords, removed duplicate
+translations and reordered suggestions for schreiben and heute.
+Original TEI source: deu-tur.tei.gz. Rebuild terms.json with python3 build.py.

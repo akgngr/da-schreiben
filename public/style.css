@@ -172,13 +172,7 @@ blockquote {
   margin-left: 10px;
 }
 .known {
-  background: #ffecad;
-  border-radius: 4px;
   cursor: pointer;
-  box-shadow: 0 0 0 2px #ffecad;
-}
-.known:hover {
-  background: #ffde72;
 }
 aside {
   background: #f3f6ef;
@@ -449,18 +443,6 @@ time {
   color: #697e74;
   font-size: 13px;
 }
-#folder {
-  background: none;
-  border: none;
-  padding: 0;
-  color: var(--green);
-}
-#folder input:read-only:placeholder-shown {
-  display: none;
-}
-#folder:has(input:read-only:placeholder-shown) {
-  display: none;
-}
 @media (max-width: 1100px) {
   header {
     flex-wrap: wrap;
@@ -497,9 +479,6 @@ header button[aria-expanded="true"] {
   margin: 0 10px;
   font-size: 12px;
 }
-#save {
-  padding: 10px 16px;
-}
 #side {
   position: sticky;
 }
@@ -515,13 +494,6 @@ article {
   width: min(100%, 920px);
   margin: 0 auto;
   padding: 6vh 5%;
-}
-#folder {
-  display: inline-flex;
-  width: 70%;
-  margin: 0;
-  padding: 6px 0;
-  color: #6b8176;
 }
 #meta {
   float: right;
@@ -552,9 +524,6 @@ article {
   }
   header:not(.home) {
     gap: 2px;
-  }
-  #save {
-    padding: 9px;
   }
   #editor {
     font-size: 18px;
@@ -707,5 +676,312 @@ main:has(#analysis:not([hidden])):not(:has(aside[hidden])) {
 @media (max-width: 850px) {
   #analysis {
     height: 85dvh;
+  }
+}
+/* Reading desk */
+header,
+header:not(.home) {
+  background: #fffefa;
+  min-height: 60px;
+  height: auto;
+  padding: 10px 3%;
+  border-color: #e9e9df;
+}
+header:not(.home) {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+header:not(.home) nav {
+  grid-column: 2;
+  grid-row: 1;
+}
+#panel,
+#status {
+  grid-column: 3;
+  grid-row: 1;
+}
+#panel {
+  margin-right: 116px;
+}
+header.home strong,
+#library {
+  font: bold 21px Georgia;
+  letter-spacing: -0.7px;
+  gap: 8px;
+}
+#library {
+  justify-self: start;
+  padding: 5px;
+}
+#library svg,
+header.home strong svg {
+  width: 24px;
+  height: 24px;
+  color: var(--green);
+}
+#library svg:nth-child(2),
+#library:is(:hover, :focus-visible) svg:first-child {
+  display: none;
+}
+#library:is(:hover, :focus-visible) svg:nth-child(2) {
+  display: block;
+}
+header nav {
+  gap: 4px;
+  padding: 0;
+}
+header nav button,
+#actions button,
+#resume,
+#panel,
+#definition button,
+#create button {
+  padding: 8px 13px;
+  font-size: 13px;
+  font-weight: 550;
+  gap: 7px;
+  border-radius: 9px;
+}
+header nav svg,
+#actions svg,
+#panel svg {
+  width: 16px;
+  height: 16px;
+}
+#panel,
+#status {
+  justify-self: end;
+}
+#status {
+  font-size: 12px;
+  width: auto;
+  min-width: 98px;
+  max-width: 116px;
+  margin: 0;
+  padding: 5px;
+}
+
+#meta {
+  float: none;
+  justify-content: end;
+  font-size: 12px;
+}
+#title {
+  margin-top: 4px;
+}
+.known,
+.known:hover {
+  background: none;
+  box-shadow: none;
+  border-bottom: 2px dotted #bdb485;
+  border-radius: 0;
+}
+.known:hover {
+  border-color: #907c3f;
+}
+#toast.anchored {
+  bottom: auto;
+  transform: none;
+  width: max-content;
+  max-width: min(360px, 90vw);
+  border-radius: 8px;
+  font-size: 14px;
+  padding: 7px 12px;
+  box-shadow: 0 6px 16px #132f2922;
+  pointer-events: none;
+}
+#definition,
+#blocks {
+  position: fixed;
+  max-height: 70dvh;
+  overflow: auto;
+  z-index: 20;
+  background: #fffefa;
+  border: 1px solid #dfe4da;
+  border-radius: 14px;
+  box-shadow: 0 12px 40px #173a3020;
+}
+#definition {
+  width: min(330px, 94vw);
+  padding: 16px;
+}
+#definition a {
+  display: block;
+  color: #69756f;
+  font-size: 11px;
+  margin: 8px 0 15px;
+}
+#suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 96px;
+  overflow: auto;
+}
+#suggestions button {
+  font-size: 12px;
+  background: #edf2e8;
+  padding: 6px 10px;
+}
+#suggestions button:hover {
+  background: #dbe9d8;
+}
+#block {
+  position: absolute;
+  color: #8e9b91;
+  padding: 6px;
+}
+#blocks {
+  width: 206px;
+  padding: 6px;
+}
+#blocks button {
+  justify-content: flex-start;
+  width: 100%;
+  font-size: 13px;
+  padding: 8px;
+}
+#editor :is(h1, h2, h3) {
+  display: block;
+  line-height: 1.26;
+  letter-spacing: -0.03em;
+  margin: 1em 0 0.4em;
+}
+#editor h1 {
+  font-size: 1.8em;
+}
+#editor h2 {
+  font-size: 1.45em;
+}
+#editor h3 {
+  font-size: 1.2em;
+}
+#editor li p {
+  margin: 0;
+}
+.tiptap:has(> p:only-child > br:only-child)::before {
+  content: "Yazmaya başla veya bloklar için / tuşuna bas";
+  font-size: 0.92em;
+}
+/* Book tree */
+#actions,
+#create > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#start {
+  border: 1px solid #cbd9ce;
+  background: #fffefa;
+}
+#create label {
+  display: grid;
+  margin: 20px auto;
+}
+#create > div {
+  justify-content: flex-end;
+}
+#pages details {
+  padding: 6px 12px 8px;
+  background: #fffffc;
+  border: 1px solid #e1e6db;
+  box-shadow: 0 3px 8px #2c423605;
+}
+#pages summary {
+  display: flex;
+  align-items: center;
+  font-size: 19px;
+  padding: 11px 6px;
+  gap: 10px;
+  list-style: none;
+}
+#pages summary::-webkit-details-marker {
+  display: none;
+}
+#pages summary svg {
+  margin: 0;
+  flex: none;
+  color: #376856;
+}
+#pages summary svg:first-child {
+  width: 15px;
+  transition: transform 0.15s;
+}
+#pages details[open] summary svg:first-child {
+  transform: rotate(90deg);
+}
+#pages summary small {
+  margin-left: auto;
+  background: #eff3ea;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+#pages details button {
+  position: relative;
+  justify-content: flex-start;
+  margin-left: 39px;
+  width: calc(100% - 39px);
+  border: 0;
+  border-radius: 8px;
+  gap: 10px;
+  padding: 10px 10px 10px 24px;
+  font-size: 14px;
+}
+#pages details button::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: -50%;
+  height: 100%;
+  width: 14px;
+  border: solid #d2dbd0;
+  border-width: 0 0 1px 1px;
+  border-radius: 0 0 0 7px;
+}
+#pages details button:first-of-type::before {
+  top: 0;
+  height: 50%;
+}
+#pages details button svg {
+  flex: none;
+  width: 16px;
+  color: #769084;
+}
+#pages time {
+  margin-left: auto;
+  font-size: 12px;
+}
+#pages details button:last-child {
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 850px) {
+  header:not(.home) {
+    grid-template-columns: 1fr auto auto;
+    gap: 5px;
+    padding: 8px 12px;
+  }
+  header:not(.home) nav {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  #status {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  #panel {
+    grid-row: 1;
+    grid-column: 2;
+    margin-right: 0;
+  }
+  article {
+    padding: 24px 24px 30px 34px;
+  }
+  #pages details button {
+    margin-left: 18px;
+    width: calc(100% - 18px);
+  }
+  #hero {
+    padding-bottom: 66px;
   }
 }

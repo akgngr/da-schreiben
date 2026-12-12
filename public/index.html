@@ -8,7 +8,10 @@
   ><link rel="stylesheet" href="/style.css" />
   <header class="home">
     <strong><i data-lucide="book-open"></i>Wortblatt</strong>
-    <button id="library"><i data-lucide="library"></i>Kitaplığım</button>
+    <button id="library" title="Kitaplığa dön" aria-label="Kitaplığa dön">
+      <i data-lucide="book-open"></i><i data-lucide="arrow-left"></i
+      ><span>Wortblatt</span>
+    </button>
     <nav>
       <button class="active"><i data-lucide="pen-line"></i>Yaz</button
       ><button><i data-lucide="book-open-text"></i>Oku</button
@@ -22,21 +25,19 @@
     >
       <i data-lucide="panel-right"></i>
     </button>
-    <button id="status"></button
-    ><button class="primary" id="save">Kaydet</button>
+    <button id="status" aria-live="polite"></button>
   </header>
   <main hidden>
     <article>
-      <label id="folder"
-        ><i data-lucide="book-open"></i
-        ><input
-          id="book"
-          list="books"
-          maxlength="70"
-          placeholder="Kitap adı (isteğe bağlı)" /><datalist
-          id="books"
-        ></datalist
-      ></label>
+      <button
+        id="block"
+        title="Blok türünü değiştir"
+        aria-label="Blok türü"
+        hidden
+      >
+        <i data-lucide="grip-vertical"></i>
+      </button>
+      <div id="blocks" role="menu" hidden></div>
       <div id="meta">
         <span id="count"></span>
       </div>
@@ -58,20 +59,6 @@
           Metinden bir kelime seçip Türkçe anlamını ekle. Anlamını görmek için
           işaretli kelimeye tıkla.
         </p>
-        <form hidden>
-          <b id="term"></b
-          ><input
-            id="meaning"
-            placeholder="Türkçe anlamı"
-            maxlength="250"
-            required
-          />
-          <div>
-            <button class="primary">Kaydet</button
-            ><button type="button" id="cancel">İptal</button
-            ><button type="button" id="remove">Sil</button>
-          </div>
-        </form>
         <label
           ><i data-lucide="search"></i
           ><input id="search" placeholder="Kelime ara…" type="search"
@@ -122,15 +109,43 @@
       </section>
     </aside>
   </main>
+  <form id="definition" hidden>
+    <b id="term"></b
+    ><input id="meaning" placeholder="Türkçe anlamı" maxlength="250" required />
+    <div id="suggestions"></div>
+    <a href="/freedict/NOTICE.txt" target="_blank" rel="noopener"
+      >Ferheng / FreeDict · GPL</a
+    >
+    <div>
+      <button class="primary">Kaydet</button
+      ><button type="button" id="cancel">İptal</button
+      ><button type="button" id="remove">Sil</button>
+    </div>
+  </form>
+  <dialog id="create">
+    <h2>Yeni kitap</h2>
+    <label
+      >Kitap adı<input
+        id="book"
+        maxlength="70"
+        placeholder="Örn. Der kleine Prinz"
+    /></label>
+    <div>
+      <button id="dismiss">İptal</button
+      ><button class="primary" id="createBook">İlk sayfayı aç</button>
+    </div>
+  </dialog>
   <div id="home">
     <div id="hero">
       <h1>Yazarak öğren</h1>
       <p>
         Bir kitap seç, sayfa sayfa yaz. Sonra dönüp kendi kelimelerinle anlat.
       </p>
-      <button class="primary" id="start">
-        <i data-lucide="plus"></i>Yeni sayfa
-      </button>
+      <div id="actions">
+        <button class="primary" id="newBook">
+          <i data-lucide="book-open"></i>Yeni kitap</button
+        ><button id="start"><i data-lucide="plus"></i>Bağımsız sayfa</button>
+      </div>
     </div>
     <div id="heading">
       <h2>Kitaplığım</h2>

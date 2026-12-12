@@ -98,14 +98,34 @@ try {
   p.on("pageerror", console.error);
   await p.goto("http://127.0.0.1:8798");
   const saved = () => p.getByText("Kaydedildi", { exact: true }).waitFor();
-  await p.click("#start");
+  await p.click("#newBook");
+  await p.fill("#book", "Mein Buch");
+  await p.click("#createBook");
   assert.ok(await p.isHidden("aside"));
   assert.ok(await p.isHidden("#toolbar"));
+  assert.ok(await p.isHidden("#panel"));
+  await p.click("text=Oku");
   await p.click("#panel");
   assert.ok(await p.isVisible("aside"));
   await p.click("#collapse");
   assert.ok(await p.isHidden("aside"));
-  await p.fill("#book", "Mein Buch");
+  await p.click("text=Yaz");
+  await p.click(".tiptap");
+  await p.keyboard.type("/h2");
+  await p.keyboard.press("Enter");
+  await p.waitForSelector(".tiptap h2");
+  await p.keyboard.type("Abschnitt");
+  await p.hover(".tiptap h2");
+  await p.click("#block");
+  await p.getByRole("menuitem", { name: "Paragraf" }).click();
+  await p.waitForSelector(".tiptap p");
+  await p.keyboard.press("End");
+  await p.keyboard.press("Enter");
+  await p.keyboard.type("Zweiter");
+  await p.getByText("Zweiter", { exact: true }).hover();
+  await p.click("#block");
+  await p.getByRole("menuitem", { name: "Yukarı taşı" }).click();
+  assert.equal(await p.locator(".tiptap p").first().innerText(), "Zweiter");
   await p.fill("#title", "Übung");
   await p.locator(".tiptap").fill("Heute scheint die Sonne.");
   await p
@@ -114,11 +134,18 @@ try {
   await p.click('[data-mark="bold"]');
   await p.waitForSelector(".tiptap strong");
   await p.click("#define");
-  await p.fill("#meaning", "bugün");
+  await p.locator("#suggestions button").first().click();
+  const popup = await p.locator("#definition").boundingBox();
+  assert.ok(popup.y >= 0 && popup.y + popup.height <= p.viewportSize().height);
+  assert.equal(await p.inputValue("#meaning"), "bugün");
   await p.click("form .primary");
   await p.click("text=Oku");
   await p.click(".known");
   assert.match(await p.innerText("#toast"), /bugün/);
+  assert.ok(
+    (await p.locator("#toast").boundingBox()).y <
+      (await p.locator(".known").boundingBox()).y,
+  );
   await p.click("text=Analiz");
   await p.click("#study");
   await p.getByText(/Workers AI bağlı/).waitFor();
@@ -171,9 +198,9 @@ try {
   assert.equal(await p.innerText(".known"), "Heute");
   await p.click("#library");
   await p.click("#pages details button:last-child");
-  assert.equal(await p.inputValue("#book"), "Mein Buch");
+  assert.equal(await p.locator("#book").isVisible(), false);
   await p.fill("#title", "Zwei");
-  await p.click("#save");
+  await saved();
   await p.click("#library");
   assert.equal(await p.innerText("summary small"), "2");
   await p.click("#pages details button:first-of-type");
@@ -181,12 +208,23 @@ try {
   await p.click("#library");
   await p.click("#start");
   await p.fill("#title", "Eski metin");
-  await p.click("#save");
+  await saved();
   await p.click("#library");
   await p.getByText("Bağımsız sayfalar", { exact: false }).waitFor();
   await p.click("text=Eski metin");
   await saved();
-  assert.equal(await p.inputValue("#book"), "");
+  await p.click("#library");
+  await p.click("#newBook");
+  await p.fill("#book", "Reisen");
+  await p.click("#createBook");
+  await p.fill("#title", "Hamburg");
+  await p.click("#library");
+  await p.waitForSelector("#pages details:nth-child(3)");
+  assert.equal(await p.locator("#pages details").count(), 3);
+  assert.equal(
+    await p.locator("#pages details").first().locator("span").innerText(),
+    "Hamburg",
+  );
   console.log("PASS");
 } finally {
   server.kill();

@@ -1,6 +1,14 @@
 # Wortblatt
 
-Almanca okuma ve yazma defteri. **Yazarak öğren** ekranında **Yeni sayfa** ile başla. Kitap adını gir veya mevcut kitaplardan seç. Sayfalar otomatik kaydedilir. **Kaydet** ile hemen kaydedebilirsin. **Kitaplığım** içinde kitapları genişleterek sayfaları oluşturma sırasıyla açabilirsin. Kitapsız kayıtlar **Bağımsız sayfalar** altında görünür. Metni seçerek açılan menüden biçimlendir. Tek kelime seçtiğinde **Anlam ekle** ile Türkçe karşılığını kaydet. Aynı metindeki aynı yazılışa sahip sözcükler büyük/küçük harf ayrımı olmadan işaretlenir. **Oku** modunda işaretli sözcüğe tıkla.
+**Yeni kitap** ile bir kitap oluştur. İlk sayfasına başlık ver, sonraki sayfaları kitap ağacındaki **Yeni sayfa** ile ekle. **Bağımsız sayfa** kitap seçmeden yazmayı sağlar. Sayfa adı, başlık ve sekmedeki ad birlikte güncellenir. R2 nesne anahtarı aynı başlıkla birden fazla sayfa açılabilmesi için sabit bir kimliktir. Kayıt otomatiktir. Sol üstteki logo kitaplığa döner.
+
+Boş satırda **/** ile paragraf, H1–H3, madde listesi, numaralı liste veya alıntı ekle. Ok tuşları ve Enter ile seç. Sol kenardaki tutamaç blok türünü değiştirir veya bloğu yukarı/aşağı taşır. Metin seçimiyle biçimlendirme araçları açılır.
+
+**Anlam ekle** ile sözlük önerisi seç veya kendin yaz. Noktalı alt çizgili sözcüğe tıklayınca karşılığı sözcüğün yanında görünür. **Oku** modundaki panelde kayıtlı anlamları düzenleyebilirsin.
+
+## Sözlük
+
+Access korumalı `GET /api/dictionary?word=schreiben` aynı Worker üzerinde [Ferheng/FreeDict 0.2.2](https://github.com/freedict/fd-dictionaries/tree/master/deu-tur) verisini kullanır. Dış API anahtarı gerekmez. Tam sözcük eşleşmesi yapar, çekimli biçimler eksik olabilir. Veri GPL-2.0-or-later lisanslıdır. Kaynak, lisans ve dönüştürme betiği [public/freedict](public/freedict/) altında. `python3 public/freedict/build.py` dizini yeniden oluşturur.
 
 **Analiz** sekmesinde **Bana soru sor** ile başla veya kendi sorunu yaz. Enter gönderir, Shift+Enter yeni satır açar. İpucu isteyebilir veya başka soruya geçebilirsin. Workers AI her turda güncel metni (en fazla 16.000 karakter), son 12 mesajı ve yeni mesajı (en fazla 4.000 karakter) alır. Sohbet ve taslak sayfayla birlikte kaydedilir. Metni değiştirmek geçmişi silmez. Sıfırla yalnızca o sayfanın sohbetini temizler. Önceki sürümdeki çalışmalar ayrı gösterilir. Model hata yapabilir.
 

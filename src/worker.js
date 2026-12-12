@@ -53,7 +53,10 @@ export default {
       return json(Object.hasOwn(dictionary, term) ? dictionary[term] : []);
     }
     const bucket = env.BOOKS;
-    if (pathname === "/api/pages" && req.method === "GET") {
+    if (
+      (pathname === "/api/pages" && req.method === "GET") ||
+      (pathname === "/api/books" && ["PATCH", "DELETE"].includes(req.method))
+    ) {
       let cursor,
         items = [];
       do {
@@ -65,6 +68,7 @@ export default {
         for (const o of list.objects)
           items.push({
             id: o.key.slice(prefix.length, -5),
+            etag: o.etag,
             title: decodeURIComponent(o.customMetadata.title),
             book: decodeURIComponent(o.customMetadata.book || ""),
             created: o.customMetadata.created || o.uploaded.toISOString(),
@@ -72,6 +76,71 @@ export default {
           });
         cursor = list.truncated ? list.cursor : null;
       } while (cursor);
+      if (pathname === "/api/books") {
+        const { book, name, versions } = await req.json();
+        if (
+          typeof book !== "string" ||
+          !book.trim() ||
+          !versions ||
+          typeof versions !== "object"
+        )
+          return fail(400);
+        const pages = items.filter((item) => item.book === book);
+        if (
+          !pages.length ||
+          pages.length !== Object.keys(versions).length ||
+          pages.some((item) => versions[item.id] !== item.etag)
+        )
+          return fail(409);
+        const key = (item) => prefix + item.id + ".json";
+        if (req.method === "DELETE") {
+          for (let i = 0; i < pages.length; i += 1000)
+            await bucket.delete(pages.slice(i, i + 1000).map(key));
+          return json({ deleted: pages.length });
+        }
+        if (
+          typeof name !== "string" ||
+          !name.trim() ||
+          name !== name.trim() ||
+          name.length > 70
+        )
+          return fail(400);
+        if (items.some((item) => item.book === name)) return fail(409);
+        // Keep the original IDs, creation dates and all page contents.
+        async function rename(item, etag, title) {
+          const obj = await bucket.get(key(item), {
+            onlyIf: { etagMatches: etag },
+          });
+          if (!obj?.body) return null;
+          const page = await obj.json();
+          return bucket.put(
+            key(item),
+            JSON.stringify({ ...page, book: title }),
+            {
+              onlyIf: { etagMatches: etag },
+              customMetadata: {
+                ...obj.customMetadata,
+                created: item.created,
+                book: encodeURIComponent(title),
+              },
+            },
+          );
+        }
+        const updated = [];
+        try {
+          for (const item of pages) {
+            const saved = await rename(item, item.etag, name);
+            if (!saved) throw Error("conflict");
+            updated.push({ item, etag: saved.etag });
+          }
+        } catch (error) {
+          // Revert only versions still owned by this operation.
+          for (const { item, etag } of updated)
+            await rename(item, etag, book).catch(() => null);
+          return fail(error.message === "conflict" ? 409 : 500);
+        }
+        return json({ renamed: updated.length });
+      }
       return json(items.sort((a, b) => b.date - a.date));
     }
     if (pathname === "/api/analyze" && req.method === "POST") {

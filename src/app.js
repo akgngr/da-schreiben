@@ -25,6 +25,7 @@ import {
   Pencil,
   CloudCheck,
   FileText,
+  Trash2,
   ChevronRight,
 } from "lucide";
 createIcons({
@@ -535,6 +536,69 @@ async function load(item) {
     $("#home").inert = false;
   }
 }
+function manageBook(book, items, remove) {
+  const dialog = $("#manage"),
+    input = $("#renameInput"),
+    apply = $("#applyBook");
+  $("#manageTitle").textContent = remove
+    ? "Kitabı silmek istediğine emin misin?"
+    : "Kitabın adını değiştir";
+  $("#warning").textContent = remove
+    ? "“" +
+      book +
+      "” kitabı ve içindeki " +
+      items.length +
+      " sayfa, kelime notları ve sohbetlerle birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz."
+    : "Yeni ad kitabın tüm sayfalarında görünecek.";
+  $("#renameLabel").hidden = remove;
+  input.value = book;
+  input.setCustomValidity("");
+  apply.textContent = remove ? "Kitabı sil" : "Adı kaydet";
+  apply.classList.toggle("danger", remove);
+  $("#cancelBook").onclick = () => dialog.close();
+  input.onkeydown = (e) => {
+    if (!remove && e.key === "Enter") apply.click();
+  };
+  dialog.oncancel = (e) => {
+    if (apply.disabled) e.preventDefault();
+  };
+  apply.onclick = async () => {
+    const name = input.value.trim();
+    if (!remove) {
+      input.setCustomValidity(
+        !name
+          ? "Kitap adı yaz."
+          : bookNames.has(name)
+            ? "Bu ad zaten kullanılıyor."
+            : "",
+      );
+      if (!input.reportValidity()) return;
+    }
+    const versions = Object.fromEntries(
+      items.map((item) => [item.id, item.etag]),
+    );
+    apply.disabled = $("#cancelBook").disabled = input.disabled = true;
+    apply.textContent = remove ? "Siliniyor…" : "Kaydediliyor…";
+    let message;
+    try {
+      await request(
+        "books",
+        { book, versions, name: remove ? undefined : name },
+        remove ? "DELETE" : "PATCH",
+      );
+      message = remove ? "Kitap silindi." : "Kitabın adı değiştirildi.";
+    } catch {
+      message = "İşlem tamamlanamadı. Kitaplığı kontrol edip tekrar dene.";
+    } finally {
+      dialog.close();
+      apply.disabled = $("#cancelBook").disabled = input.disabled = false;
+    }
+    await library();
+    toast(message);
+  };
+  dialog.showModal();
+  if (!remove) input.select();
+}
 async function library() {
   showHome(true);
   const tree = $("#pages"),
@@ -573,6 +637,22 @@ async function library() {
         book || "Bağımsız sayfalar",
         count,
       );
+      if (book) {
+        for (const [icon, label, remove] of [
+          [Pencil, "Adını değiştir", false],
+          [Trash2, "Kitabı sil", true],
+        ]) {
+          const button = document.createElement("button");
+          button.title = label;
+          button.setAttribute("aria-label", label + " · " + book);
+          button.append(createElement(icon));
+          button.onclick = (e) => {
+            e.preventDefault();
+            manageBook(book, items, remove);
+          };
+          summary.append(button);
+        }
+      }
       branch.open = book === pages[0].book;
       branch.append(summary);
       items.sort((a, b) => a.created.localeCompare(b.created));

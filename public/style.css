@@ -428,13 +428,13 @@ summary small {
   vertical-align: middle;
   margin: 0 10px;
 }
-#pages details button {
+#pages details > button {
   width: calc(100% - 24px);
   margin-left: 24px;
   padding: 13px 20px;
   border-left: 1px solid var(--line);
 }
-#pages details button:last-child {
+#pages details > button:last-child {
   justify-content: flex-start;
   color: var(--green);
   border-bottom: 0;
@@ -457,7 +457,7 @@ time {
   #hero {
     padding: 24px 18px 48px;
   }
-  #pages details button {
+  #pages details > button {
     padding: 12px;
     margin-left: 10px;
     width: calc(100% - 10px);
@@ -903,11 +903,11 @@ header nav svg,
   flex: none;
   color: #376856;
 }
-#pages summary svg:first-child {
+#pages summary > svg:first-child {
   width: 15px;
   transition: transform 0.15s;
 }
-#pages details[open] summary svg:first-child {
+#pages details[open] summary > svg:first-child {
   transform: rotate(90deg);
 }
 #pages summary small {
@@ -916,7 +916,7 @@ header nav svg,
   padding: 4px 10px;
   font-size: 12px;
 }
-#pages details button {
+#pages details > button {
   position: relative;
   justify-content: flex-start;
   margin-left: 39px;
@@ -927,7 +927,7 @@ header nav svg,
   padding: 10px 10px 10px 24px;
   font-size: 14px;
 }
-#pages details button::before {
+#pages details > button::before {
   content: "";
   position: absolute;
   left: 1px;
@@ -938,11 +938,11 @@ header nav svg,
   border-width: 0 0 1px 1px;
   border-radius: 0 0 0 7px;
 }
-#pages details button:first-of-type::before {
+#pages details > button:first-of-type::before {
   top: 0;
   height: 50%;
 }
-#pages details button svg {
+#pages details > button svg {
   flex: none;
   width: 16px;
   color: #769084;
@@ -951,7 +951,7 @@ header nav svg,
   margin-left: auto;
   font-size: 12px;
 }
-#pages details button:last-child {
+#pages details > button:last-child {
   font-size: 13px;
   font-weight: 600;
 }
@@ -977,11 +977,53 @@ header nav svg,
   article {
     padding: 24px 24px 30px 34px;
   }
-  #pages details button {
+  #pages details > button {
     margin-left: 18px;
     width: calc(100% - 18px);
   }
   #hero {
     padding-bottom: 66px;
+  }
+}
+
+#pages summary button {
+  width: 32px;
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 7px;
+  justify-content: center;
+}
+#pages summary button:last-child:hover {
+  background: #ffefeb;
+}
+#pages summary button:last-child:hover svg {
+  color: #a53629;
+}
+#manage p {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#manage label {
+  display: grid;
+  gap: 8px;
+}
+#manage > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+#manage .danger {
+  background: #a53629;
+}
+@media (max-width: 500px) {
+  #pages summary {
+    gap: 4px;
+    padding-inline: 0;
+    font-size: 16px;
+  }
+  #pages summary small {
+    margin-right: 0;
   }
 }

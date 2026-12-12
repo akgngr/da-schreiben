@@ -171,7 +171,7 @@ try {
   await p.getByText("Güzel! Was machst du heute?").waitFor();
   await saved();
   await p.reload();
-  await p.click("#pages details button:first-of-type");
+  await p.click("#pages details > button:first-of-type");
   await saved();
   await p.click("text=Analiz");
   assert.equal(await p.locator("#messages .coach").count(), 3);
@@ -197,13 +197,13 @@ try {
   assert.equal(await p.inputValue("#title"), "Übung");
   assert.equal(await p.innerText(".known"), "Heute");
   await p.click("#library");
-  await p.click("#pages details button:last-child");
+  await p.click("#pages details > button:last-child");
   assert.equal(await p.locator("#book").isVisible(), false);
   await p.fill("#title", "Zwei");
   await saved();
   await p.click("#library");
   assert.equal(await p.innerText("summary small"), "2");
-  await p.click("#pages details button:first-of-type");
+  await p.click("#pages details > button:first-of-type");
   await saved();
   await p.click("#library");
   await p.click("#start");
@@ -224,6 +224,34 @@ try {
   assert.equal(
     await p.locator("#pages details").first().locator("span").innerText(),
     "Hamburg",
+  );
+  await p.getByRole("button", { name: "Adını değiştir · Mein Buch" }).click();
+  await p.fill("#renameInput", "Reisen");
+  await p.click("#applyBook");
+  assert.ok(await p.isVisible("#manage"));
+  await p.fill("#renameInput", "Lesebuch");
+  await p.click("#applyBook");
+  const remove = p.getByRole("button", { name: "Kitabı sil · Lesebuch" });
+  await remove.waitFor();
+  await p.click("text=Übung");
+  await saved();
+  assert.equal(await p.innerText(".known"), "Heute");
+  await p.click("#library");
+  await remove.click();
+  assert.match(await p.innerText("#warning"), /Lesebuch.*2 sayfa/);
+  await p.click("#cancelBook");
+  await remove.click();
+  await p.click("#applyBook");
+  await p.getByText("Kitap silindi.", { exact: true }).waitFor();
+  await p.reload();
+  await p.locator("#pages details").first().waitFor();
+  assert.equal(await p.locator("#pages details").count(), 2);
+  assert.equal(
+    await p
+      .locator("#pages details > button span")
+      .allTextContents()
+      .then((a) => a.sort().join()),
+    "Eski metin,Hamburg",
   );
   console.log("PASS");
 } finally {

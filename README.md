@@ -6,6 +6,8 @@ Boş satırda **/** ile paragraf, H1–H3, madde listesi, numaralı liste veya a
 
 **Anlam ekle** ile sözlük önerisi seç veya kendin yaz. Noktalı alt çizgili sözcüğe tıklayınca karşılığı sözcüğün yanında görünür. **Oku** modundaki panelde kayıtlı anlamları düzenleyebilirsin.
 
+Kitap adının yanındaki kalemle tüm sayfaların bağlı olduğu kitabı yeniden adlandırabilirsin. Çöp kutusu kitap adını ve sayfa sayısını gösterir. **Kitabı sil** onayıyla o kitabın tüm sayfaları, kelimeleri ve sohbetleri kalıcı olarak silinir.
+
 ## Sözlük
 
 Access korumalı `GET /api/dictionary?word=schreiben` aynı Worker üzerinde [Ferheng/FreeDict 0.2.2](https://github.com/freedict/fd-dictionaries/tree/master/deu-tur) verisini kullanır. Dış API anahtarı gerekmez. Tam sözcük eşleşmesi yapar, çekimli biçimler eksik olabilir. Veri GPL-2.0-or-later lisanslıdır. Kaynak, lisans ve dönüştürme betiği [public/freedict](public/freedict/) altında. `python3 public/freedict/build.py` dizini yeniden oluşturur.

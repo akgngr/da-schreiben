@@ -122,6 +122,17 @@
       ><button type="button" id="remove">Sil</button>
     </div>
   </form>
+  <dialog id="manage" aria-labelledby="manageTitle">
+    <h2 id="manageTitle"></h2>
+    <p id="warning"></p>
+    <label id="renameLabel"
+      >Yeni kitap adı<input id="renameInput" maxlength="70" required
+    /></label>
+    <div>
+      <button id="cancelBook" autofocus>İptal</button
+      ><button id="applyBook" class="primary"></button>
+    </div>
+  </dialog>
   <dialog id="create">
     <h2>Yeni kitap</h2>
     <label

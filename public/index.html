@@ -8,31 +8,48 @@
   ><link rel="stylesheet" href="/style.css" />
   <header class="home">
     <strong><i data-lucide="book-open"></i>Wortblatt</strong>
-    <button id="library">
-      <i data-lucide="library"></i>Kitaplığım
-    </button>
+    <button id="library"><i data-lucide="library"></i>Kitaplığım</button>
     <nav>
       <button class="active"><i data-lucide="pen-line"></i>Yaz</button
       ><button><i data-lucide="book-open-text"></i>Oku</button
       ><button><i data-lucide="sparkles"></i>Analiz</button>
     </nav>
-    <button id="format" aria-expanded="false" aria-controls="toolbar" title="Biçimlendirme">Aa</button>
-    <button id="panel" aria-controls="side" aria-expanded="false" title="Sağ paneli aç veya kapat"><i data-lucide="panel-right"></i></button>
-    <button id="status"></button
-    ><button class="primary" id="save">Kaydet</button><button id="new" title="Yeni sayfa">
-      <i data-lucide="plus"></i>
+    <button
+      id="panel"
+      aria-controls="side"
+      aria-expanded="false"
+      title="Sağ paneli aç veya kapat"
+    >
+      <i data-lucide="panel-right"></i>
     </button>
+    <button id="status"></button
+    ><button class="primary" id="save">Kaydet</button>
   </header>
   <main hidden>
     <article>
-      <label id="folder"><i data-lucide="book-open"></i><input id="book" list="books" maxlength="70" placeholder="Kitap adı (isteğe bağlı)" /><datalist id="books"></datalist></label><div id="meta">
+      <label id="folder"
+        ><i data-lucide="book-open"></i
+        ><input
+          id="book"
+          list="books"
+          maxlength="70"
+          placeholder="Kitap adı (isteğe bağlı)" /><datalist
+          id="books"
+        ></datalist
+      ></label>
+      <div id="meta">
         <span id="count"></span>
       </div>
       <input id="title" maxlength="100" placeholder="Başlıksız metin" />
-      <div id="toolbar"></div>
+      <div id="toolbar" role="toolbar" aria-label="Seçimi düzenle" hidden>
+        <button id="define">Anlam ekle</button>
+      </div>
       <div id="editor" lang="de"></div>
     </article>
-    <aside id="side"><button id="collapse" title="Paneli kapat"><i data-lucide="x"></i></button>
+    <aside id="side">
+      <button id="collapse" title="Paneli kapat">
+        <i data-lucide="x"></i>
+      </button>
       <section id="words">
         <h2>
           <i data-lucide="bookmark"></i>Kelimelerim <small id="total"></small>
@@ -62,28 +79,36 @@
         <div id="list"></div>
       </section>
       <section hidden id="analysis">
-        <h2><i data-lucide="sparkles"></i>Metin analizi</h2>
-        <p>
-          Ana fikri ve metinden anladıklarını kendi cümlelerinle Almanca yaz.
-        </p>
+        <h2><i data-lucide="sparkles"></i>Metinle çalış</h2>
+        <p>Metnindeki kelime ve dil bilgisi yapılarını örneklerle çalış.</p>
+        <button class="primary" id="study">Çalışma hazırla</button>
+        <div id="lesson"></div>
+        <h3>Sıra sende</h3>
         <textarea
           lang="de"
           maxlength="4000"
-          placeholder="In diesem Text geht es um …"
-        ></textarea
-        ><button class="primary" id="send">Analiz et</button>
+          placeholder="Almanca yanıtlarını veya özetini yaz…"
+        ></textarea>
+        <button class="primary" id="send">Yanıtımı değerlendir</button>
         <div id="feedback"></div>
+        <p id="notice" role="status"></p>
       </section>
-
     </aside>
   </main>
   <div id="home">
     <div id="hero">
       <h1>Yazarak öğren</h1>
-      <p>Bir kitap seç, sayfa sayfa yaz. Sonra dönüp kendi kelimelerinle anlat.</p>
-      <button class="primary" id="start"><i data-lucide="plus"></i>Yeni sayfa</button>
+      <p>
+        Bir kitap seç, sayfa sayfa yaz. Sonra dönüp kendi kelimelerinle anlat.
+      </p>
+      <button class="primary" id="start">
+        <i data-lucide="plus"></i>Yeni sayfa
+      </button>
     </div>
-    <div id="heading"><h2>Kitaplığım</h2><button id="resume"></button></div>
+    <div id="heading">
+      <h2>Kitaplığım</h2>
+      <button id="resume"></button>
+    </div>
     <div id="pages"></div>
   </div>
   <div role="status" id="toast" hidden></div>

@@ -17,7 +17,7 @@ body {
 header,
 nav,
 button,
-strong,
+header strong,
 h2,
 label,
 #toolbar,
@@ -34,13 +34,13 @@ header {
   background: white;
   gap: 22px;
 }
-strong,
+header strong,
 h2,
 #title,
 #editor {
   font-family: Georgia, serif;
 }
-strong {
+header strong {
   font-size: 26px;
   letter-spacing: -1px;
 }
@@ -325,7 +325,7 @@ dialog::backdrop {
     width: 100%;
     justify-content: center;
   }
-  strong {
+  header strong {
     font-size: 20px;
   }
   #status {
@@ -388,44 +388,225 @@ dialog::backdrop {
   float: left;
   height: 0;
 }
-header.home > :not(strong){display:none}
-#home{width:min(900px,92%);margin:5vh auto}
-#hero{background:#f3f6ef url(/hills.svg) no-repeat right bottom;background-size:45%;border-radius:20px;padding:5%}
-h1{font: bold clamp(35px,5vw,56px) Georgia;letter-spacing:-.04em;margin:0}
-#hero p{max-width:49%;line-height:1.6;color:#526960;margin:12px 0 24px}
-#heading{display:flex;align-items:center;justify-content:space-between;margin:38px 0 18px}
-#resume{max-width:48%;overflow-wrap:anywhere;color:var(--green)}
-details{padding:18px 22px;background:white;border:1px solid var(--line);border-radius:14px;margin-bottom:12px}
-summary{cursor:pointer;font:bold 20px Georgia;overflow-wrap:anywhere}
-summary svg,summary small{vertical-align:middle;margin:0 10px}
-#pages details button{width:calc(100% - 24px);margin-left:24px;padding:13px 20px;border-left:1px solid var(--line)}
-#pages details button:last-child{justify-content:flex-start;color:var(--green);border-bottom:0}
-time{color:#697e74;font-size:13px}
-#folder{background:none;border:none;padding:0;color:var(--green)}
-#folder input:read-only:placeholder-shown{display:none}
-#folder:has(input:read-only:placeholder-shown){display:none}
-@media(max-width:1100px){header{flex-wrap:wrap;height:auto;padding:12px}}
-@media(max-width:650px){#hero p{max-width:100%}#hero{padding:24px 18px 48px}#pages details button{padding:12px;margin-left:10px;width:calc(100% - 10px)}}
-header:not(.home){gap:8px;min-height:64px;height:auto;padding:10px 3%}
-header:not(.home) strong{display:none}
-#format{font:20px Georgia}
-header button[aria-expanded=true]{background:#e5eee7}
-#status{margin:0 10px;font-size:12px}
-#save{padding:10px 16px}
-#side{position:sticky}
-#collapse{position:absolute;top:10px;right:10px}
-main:has(aside[hidden]){display:block}
-article{width:min(100%,920px);margin:0 auto;padding:6vh 5%}
-#folder{display:inline-flex;width:70%;margin:0;padding:6px 0;color:#6b8176}
-#meta{float:right;padding-top:5px}
-#meta span:first-child{background:none;color:#849087;padding:0}
-#title{font-size:clamp(30px,3vw,44px);margin:18px 0 0}
-#toolbar{margin-top:16px}
-#editor{font-size:20px}
-@media(max-width:850px){
-#side{position:relative}
-#status{order:6;margin:auto}
-header:not(.home){gap:2px}
-#save{padding:9px}
-#editor{font-size:18px}
+header.home > :not(strong) {
+  display: none;
+}
+#home {
+  width: min(900px, 92%);
+  margin: 5vh auto;
+}
+#hero {
+  background: #f3f6ef url(/hills.svg) no-repeat right bottom;
+  background-size: 45%;
+  border-radius: 20px;
+  padding: 5%;
+}
+h1 {
+  font: bold clamp(35px, 5vw, 56px) Georgia;
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+#hero p {
+  max-width: 49%;
+  line-height: 1.6;
+  color: #526960;
+  margin: 12px 0 24px;
+}
+#heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 38px 0 18px;
+}
+#resume {
+  max-width: 48%;
+  overflow-wrap: anywhere;
+  color: var(--green);
+}
+details {
+  padding: 18px 22px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-bottom: 12px;
+}
+summary {
+  cursor: pointer;
+  font: bold 20px Georgia;
+  overflow-wrap: anywhere;
+}
+summary svg,
+summary small {
+  vertical-align: middle;
+  margin: 0 10px;
+}
+#pages details button {
+  width: calc(100% - 24px);
+  margin-left: 24px;
+  padding: 13px 20px;
+  border-left: 1px solid var(--line);
+}
+#pages details button:last-child {
+  justify-content: flex-start;
+  color: var(--green);
+  border-bottom: 0;
+}
+time {
+  color: #697e74;
+  font-size: 13px;
+}
+#folder {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--green);
+}
+#folder input:read-only:placeholder-shown {
+  display: none;
+}
+#folder:has(input:read-only:placeholder-shown) {
+  display: none;
+}
+@media (max-width: 1100px) {
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 12px;
+  }
+}
+@media (max-width: 650px) {
+  #hero p {
+    max-width: 100%;
+  }
+  #hero {
+    padding: 24px 18px 48px;
+  }
+  #pages details button {
+    padding: 12px;
+    margin-left: 10px;
+    width: calc(100% - 10px);
+  }
+}
+header:not(.home) {
+  gap: 8px;
+  min-height: 64px;
+  height: auto;
+  padding: 10px 3%;
+}
+header:not(.home) strong {
+  display: none;
+}
+header button[aria-expanded="true"] {
+  background: #e5eee7;
+}
+#status {
+  margin: 0 10px;
+  font-size: 12px;
+}
+#save {
+  padding: 10px 16px;
+}
+#side {
+  position: sticky;
+}
+#collapse {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+main:has(aside[hidden]) {
+  display: block;
+}
+article {
+  width: min(100%, 920px);
+  margin: 0 auto;
+  padding: 6vh 5%;
+}
+#folder {
+  display: inline-flex;
+  width: 70%;
+  margin: 0;
+  padding: 6px 0;
+  color: #6b8176;
+}
+#meta {
+  float: right;
+  padding-top: 5px;
+}
+#meta span:first-child {
+  background: none;
+  color: #849087;
+  padding: 0;
+}
+#title {
+  font-size: clamp(30px, 3vw, 44px);
+  margin: 18px 0 0;
+}
+#toolbar {
+  margin-top: 16px;
+}
+#editor {
+  font-size: 20px;
+}
+@media (max-width: 850px) {
+  #side {
+    position: relative;
+  }
+  #status {
+    order: 6;
+    margin: auto;
+  }
+  header:not(.home) {
+    gap: 2px;
+  }
+  #save {
+    padding: 9px;
+  }
+  #editor {
+    font-size: 18px;
+  }
+}
+#toolbar {
+  position: fixed;
+  z-index: 10;
+  max-width: calc(100vw - 16px);
+  background: #203d36;
+  color: white;
+  border: 0;
+  border-radius: 12px;
+  padding: 5px;
+  margin: 0;
+  gap: 1px;
+  box-shadow: 0 6px 20px #132f2933;
+}
+#toolbar button {
+  padding: 8px;
+  color: inherit;
+}
+#toolbar button:hover,
+#toolbar button.on {
+  background: #ffffff30;
+}
+#toolbar #define {
+  font-size: 13px;
+  color: #ffecad;
+}
+#lesson {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  margin-top: 18px;
+}
+#analysis textarea {
+  height: 120px;
+}
+#status {
+  width: 110px;
+}
+header:not(.home) nav {
+  background: none;
+}
+header:not(.home) .active {
+  box-shadow: none;
+  background: #eef3ec;
 }

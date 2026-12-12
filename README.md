@@ -1,8 +1,8 @@
 # Wortblatt
 
-Almanca okuma ve yazma defteri. **Yazarak öğren** ekranında **Yeni sayfa** ile başla. Kitap adını gir veya mevcut kitaplardan seç. Sayfalar otomatik kaydedilir. **Kaydet** ile hemen kaydedebilirsin. **Kitaplığım** içinde kitapları genişleterek sayfaları oluşturma sırasıyla açabilirsin. Kitapsız kayıtlar **Bağımsız sayfalar** altında görünür. **Aa** biçimlendirmeyi, yan panel simgesi kelimeleri açar. Bir kelimeyi seçip Türkçe karşılığını kaydet. Aynı metindeki aynı yazılışa sahip sözcükler büyük/küçük harf ayrımı olmadan işaretlenir. **Oku** modunda işaretli sözcüğe tıkla.
+Almanca okuma ve yazma defteri. **Yazarak öğren** ekranında **Yeni sayfa** ile başla. Kitap adını gir veya mevcut kitaplardan seç. Sayfalar otomatik kaydedilir. **Kaydet** ile hemen kaydedebilirsin. **Kitaplığım** içinde kitapları genişleterek sayfaları oluşturma sırasıyla açabilirsin. Kitapsız kayıtlar **Bağımsız sayfalar** altında görünür. Metni seçerek açılan menüden biçimlendir. Tek kelime seçtiğinde **Anlam ekle** ile Türkçe karşılığını kaydet. Aynı metindeki aynı yazılışa sahip sözcükler büyük/küçük harf ayrımı olmadan işaretlenir. **Oku** modunda işaretli sözcüğe tıkla.
 
-**Analiz** bölümüne Almanca özetini yaz. Analiz et düğmesi yalnızca o bölümün düz metnini (en çok 16.000 karakter) ve özeti (4.000 karakter) Workers AI'a gönderir. Yanıtı kontrol et, model hata yapabilir. Kaynağı veya özeti değiştirince eski analiz temizlenir.
+**Analiz → Çalışma hazırla** ile Almanca metinden kelime, dil bilgisi ve alıştırma önerileri al. **Yanıtımı değerlendir** ile Almanca yanıtlarını veya özetini incelet. Workers AI’a metin (16.000 karaktere kadar), değerlendirmede ayrıca çalışma ve yanıt (4.000 karaktere kadar) gönderilir. Önerileri kontrol et, model hata yapabilir. Metni düzenleyince çalışma ve değerlendirme temizlenir.
 
 ## Geliştirme
 

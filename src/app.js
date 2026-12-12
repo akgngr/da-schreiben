@@ -8,24 +8,18 @@ import {
   createElement,
   BookOpen,
   Library,
-  PanelRight, X,
+  PanelRight,
+  X,
   PenLine,
   BookOpenText,
   Sparkles,
   Plus,
   Bookmark,
   Search,
-  Undo2,
-  Redo2,
   Bold,
   Italic,
   Underline,
-  Strikethrough,
-  Heading2,
   Highlighter,
-  List,
-  ListOrdered,
-  TextQuote,
   Pencil,
   CloudCheck,
 } from "lucide";
@@ -33,7 +27,8 @@ createIcons({
   icons: {
     BookOpen,
     Library,
-    PanelRight, X,
+    PanelRight,
+    X,
     PenLine,
     BookOpenText,
     Sparkles,
@@ -94,8 +89,8 @@ async function request(path, data, method = "POST") {
   return res.json();
 }
 function changed() {
+  if (!dirty) $("#status").textContent = "Kaydediliyor…";
   dirty = true;
-  $("#status").textContent = "Kaydediliyor…";
   clearTimeout(timer);
   timer = setTimeout(save, 500);
 }
@@ -136,26 +131,46 @@ document.onvisibilitychange = () => {
 const vocabulary = Extension.create({
   name: "vocabulary",
   addProseMirrorPlugins() {
+    // ProseMirror shares unchanged nodes between edits. Cache their word ranges.
+    let words, terms, cache, previous, decorations;
     return [
       new Plugin({
         props: {
           decorations({ doc }) {
+            if (words !== page.words) {
+              words = page.words;
+              terms = new Set(words.map(([word]) => lower(word)));
+              cache = new WeakMap();
+              previous = null;
+            }
+            if (!terms.size) return DecorationSet.empty;
+            if (doc === previous) return decorations;
             const marks = [];
-            const terms = new Set(page.words.map(([w]) => lower(w)));
             doc.descendants((node, pos) => {
-              if (!node.isText) return;
-              for (const m of node.text.matchAll(/[\p{L}\p{M}-]+/gu)) {
-                if (terms.has(lower(m[0])))
-                  marks.push(
-                    Decoration.inline(
-                      pos + m.index,
-                      pos + m.index + m[0].length,
-                      { class: "known", "data-word": m[0] },
-                    ),
-                  );
+              if (!node.isTextblock) return;
+              let ranges = cache.get(node);
+              if (!ranges) {
+                ranges = [];
+                const text = node.textBetween(0, node.content.size, "", " ");
+                for (const match of text.matchAll(/[\p{L}\p{M}-]+/gu)) {
+                  if (terms.has(lower(match[0])))
+                    ranges.push([match.index, match[0]]);
+                }
+                cache.set(node, ranges);
               }
+              for (const [offset, word] of ranges) {
+                const start = pos + 1 + offset;
+                marks.push(
+                  Decoration.inline(start, start + word.length, {
+                    class: "known",
+                    "data-word": word,
+                  }),
+                );
+              }
+              return false;
             });
-            return DecorationSet.create(doc, marks);
+            previous = doc;
+            return (decorations = DecorationSet.create(doc, marks));
           },
         },
       }),
@@ -163,12 +178,14 @@ const vocabulary = Extension.create({
   },
 });
 function select(word, focus) {
+  hideMenu();
   panel(true);
   selected = find(word)?.[0] || word;
   $("form").hidden = false;
   $("#term").textContent = selected;
   $("#meaning").value = find(word)?.[1] || "";
   $("#remove").hidden = !find(word);
+  $("aside").scrollTop = 0;
   if (focus) $("#meaning").focus();
   if (innerWidth <= 850) $("form").scrollIntoView({ block: "center" });
 }
@@ -210,57 +227,93 @@ $("form").onsubmit = (e) => {
 $("#remove").onclick = () => updateWord();
 $("#editor").onclick = (e) => {
   const word = e.target.closest(".known")?.dataset.word;
-  if (word && (mode !== 0 || editor.state.selection.empty)) toast(word + " · " + find(word)[1]);
+  if (word && (mode !== 0 || editor.state.selection.empty))
+    toast(word + " · " + find(word)[1]);
 };
-function selection() {
-  if (mode === 2 || window.getSelection().isCollapsed) return;
-  const { from, to } = editor.state.selection;
-  const word = editor.state.doc.textBetween(from, to, " ").trim();
-  if (/^[\p{L}\p{M}-]{1,80}$/u.test(word)) select(word, false);
+const menu = $("#toolbar");
+let frame,
+  dragging = false;
+function hideMenu() {
+  cancelAnimationFrame(frame);
+  menu.hidden = true;
 }
-let selectionTimer;
-$("#editor").ontouchend = () => {
-  clearTimeout(selectionTimer);
-  selectionTimer = setTimeout(selection, 250);
-};
-$("#editor").onmouseup = () => {
-  clearTimeout(selectionTimer);
-  selectionTimer = setTimeout(selection, 25);
-};
-$("#editor").onkeyup = selection;
-const buttons = [
-  [Undo2, "Geri al", "undo"],
-  [Redo2, "Yinele", "redo"],
-  null,
-  [Heading2, "Başlık", "toggleHeading", "heading"],
+function updateMenu() {
+  const selection = window.getSelection();
+  if (
+    !editor ||
+    mode === 2 ||
+    !selection.rangeCount ||
+    selection.isCollapsed ||
+    !$("#editor").contains(selection.anchorNode) ||
+    !$("#editor").contains(selection.focusNode)
+  )
+    return hideMenu();
+  const word = selection.toString().trim();
+  const single = /^[\p{L}\p{M}-]{1,80}$/u.test(word);
+  if (!single && mode !== 0) return hideMenu();
+  const define = $("#define");
+  define.hidden = !single;
+  define.textContent = single && find(word) ? "Anlamı düzenle" : "Anlam ekle";
+  define.onclick = () => select(word, true);
+  for (const button of menu.querySelectorAll("[data-mark]")) {
+    button.hidden = mode !== 0;
+    button.classList.toggle("on", editor.isActive(button.dataset.mark));
+  }
+  const rect = selection.getRangeAt(0).getBoundingClientRect();
+  if (rect.bottom < 0 || rect.top > innerHeight) return hideMenu();
+  menu.hidden = false;
+  const { width, height } = menu.getBoundingClientRect();
+  menu.style.left =
+    Math.max(
+      8,
+      Math.min(innerWidth - width - 8, rect.left + (rect.width - width) / 2),
+    ) + "px";
+  menu.style.top =
+    (rect.top > height + 14
+      ? rect.top - height - 8
+      : Math.min(innerHeight - height - 8, rect.bottom + 8)) + "px";
+}
+function scheduleMenu() {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(updateMenu);
+}
+document.addEventListener("selectionchange", () => {
+  if (dragging || window.getSelection().isCollapsed) hideMenu();
+  else scheduleMenu();
+});
+document.addEventListener("pointerdown", (e) => {
+  dragging = $("#editor").contains(e.target);
+  if (!menu.contains(e.target)) hideMenu();
+});
+document.addEventListener("pointerup", () => {
+  if (dragging) scheduleMenu();
+  dragging = false;
+});
+document.addEventListener("pointercancel", () => {
+  dragging = false;
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") hideMenu();
+});
+window.addEventListener("scroll", hideMenu);
+window.addEventListener("resize", hideMenu);
+menu.onmousedown = (e) => e.preventDefault();
+for (const [icon, title, cmd, mark] of [
   [Bold, "Kalın", "toggleBold", "bold"],
   [Italic, "İtalik", "toggleItalic", "italic"],
   [Underline, "Altı çizili", "toggleUnderline", "underline"],
-  [Strikethrough, "Üstü çizili", "toggleStrike", "strike"],
   [Highlighter, "Vurgula", "toggleHighlight", "highlight"],
-  null,
-  [List, "Liste", "toggleBulletList", "bulletList"],
-  [ListOrdered, "Numaralı liste", "toggleOrderedList", "orderedList"],
-  [TextQuote, "Alıntı", "toggleBlockquote", "blockquote"],
-];
-for (const item of buttons) {
-  if (!item) {
-    $("#toolbar").append(document.createElement("span"));
-    continue;
-  }
-  const [icon, title, cmd, mark] = item;
+]) {
   const b = document.createElement("button");
   b.title = title;
+  b.setAttribute("aria-label", title);
+  b.dataset.mark = mark;
   b.append(createElement(icon));
-  b.onmousedown = (e) => e.preventDefault();
-  b.onclick = () =>
-    editor
-      .chain()
-      .focus()
-      [cmd](cmd === "toggleHeading" ? { level: 2 } : undefined)
-      .run();
-  if (mark) b.dataset.mark = mark;
-  $("#toolbar").append(b);
+  b.onclick = () => {
+    editor.chain().focus()[cmd]().run();
+    scheduleMenu();
+  };
+  menu.insertBefore(b, $("#define"));
 }
 function panel(open) {
   $("aside").hidden = !open;
@@ -272,22 +325,15 @@ $("#panel").onclick = () => {
 };
 $("#collapse").onclick = () => {
   panel(false);
-  if (innerWidth <= 850) window.scrollTo(0,0);
+  if (innerWidth <= 850) window.scrollTo(0, 0);
 };
-function format(open) {
-  $("#toolbar").hidden = !open;
-  $("#format").setAttribute("aria-expanded", String(open));
-}
-$("#format").onmousedown = e => e.preventDefault();
-$("#format").onclick = () => format($("#toolbar").hidden);
 function switchMode(i) {
   mode = i;
   $("#book").readOnly = i !== 0;
   document
     .querySelectorAll("nav button")
     .forEach((el, j) => el.classList.toggle("active", i === j));
-  format(false);
-  $("#format").hidden = i !== 0;
+  hideMenu();
   panel(i === 2);
   $("#title").readOnly = i !== 0;
   editor.setEditable(i === 0, false);
@@ -299,6 +345,7 @@ function switchMode(i) {
 document
   .querySelectorAll("nav button")
   .forEach((el, i) => (el.onclick = () => switchMode(i)));
+let countTimer;
 function count() {
   $("#count").textContent =
     (editor.getText().match(/\S+/g) || []).length + " kelime";
@@ -309,12 +356,15 @@ function clearFeedback() {
 }
 function openPage(data, key = crypto.randomUUID(), tag = null) {
   clearTimeout(timer);
+  clearTimeout(countTimer);
   editor?.destroy();
   page = data;
   id = key;
   etag = tag;
   $("#title").value = page.title;
   $("textarea").value = page.summary || "";
+  $("#notice").textContent = "";
+  $("#lesson").textContent = page.lesson || "";
   $("#feedback").textContent = page.feedback || "";
   $("#search").value = "";
   showHome(false);
@@ -324,16 +374,11 @@ function openPage(data, key = crypto.randomUUID(), tag = null) {
     extensions: [StarterKit.configure({ link: false }), Highlight, vocabulary],
     content: page.doc,
     onUpdate() {
-      clearFeedback();
-      count();
+      if (page.feedback) clearFeedback();
+      if (page.lesson) $("#lesson").textContent = page.lesson = "";
+      clearTimeout(countTimer);
+      countTimer = setTimeout(count, 350);
       changed();
-    },
-    onTransaction({ editor }) {
-      document
-        .querySelectorAll("[data-mark]")
-        .forEach((b) =>
-          b.classList.toggle("on", editor.isActive(b.dataset.mark)),
-        );
     },
   });
   switchMode(0);
@@ -356,9 +401,9 @@ function showHome(home) {
   $("header").classList.toggle("home", home);
   $("#home").hidden = !home;
   $("main").hidden = home;
-  window.scrollTo(0,0);
+  window.scrollTo(0, 0);
 }
-$("#book").oninput = e => {
+$("#book").oninput = (e) => {
   page.book = e.target.value;
   changed();
 };
@@ -367,25 +412,32 @@ $("#save").onclick = async () => {
   if (await save()) toast("Sayfa kitaplığına kaydedildi.");
 };
 function start(book = "") {
-  openPage({title:"", doc:"", words:[], book, created:new Date().toISOString()});
+  openPage({
+    title: "",
+    doc: "",
+    words: [],
+    book,
+    created: new Date().toISOString(),
+  });
   $(book ? "#title" : "#book").focus();
 }
 $("#start").onclick = () => start();
-$("#new").onclick = async () => {
-  if (await save()) start(page.book?.trim());
-};
 async function load(item) {
   $("#home").inert = true;
   try {
     const data = await request("pages/" + item.id);
     data.page.created ||= item.created;
     openPage(data.page, item.id, data.etag);
-  } catch(e) { toast(e.message); }
-  finally { $("#home").inert = false; }
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    $("#home").inert = false;
+  }
 }
 async function library() {
   showHome(true);
-  const tree = $("#pages"), resume = $("#resume");
+  const tree = $("#pages"),
+    resume = $("#resume");
   resume.hidden = true;
   tree.textContent = "Yükleniyor…";
   $("#home").inert = true;
@@ -409,15 +461,19 @@ async function library() {
       groups.get(item.book).push(item);
     }
     for (const [book, items] of groups) {
-      if (book) $("#books").append(new Option(book,book));
+      if (book) $("#books").append(new Option(book, book));
       const branch = document.createElement("details");
       const summary = document.createElement("summary");
       const count = document.createElement("small");
       count.textContent = items.length;
-      summary.append(createElement(BookOpen), book || "Bağımsız sayfalar", count);
+      summary.append(
+        createElement(BookOpen),
+        book || "Bağımsız sayfalar",
+        count,
+      );
       branch.open = book === pages[0].book;
       branch.append(summary);
-      items.sort((a,b)=>a.created.localeCompare(b.created));
+      items.sort((a, b) => a.created.localeCompare(b.created));
       for (const item of items) {
         const btn = document.createElement("button");
         const date = document.createElement("time");
@@ -427,42 +483,58 @@ async function library() {
         branch.append(btn);
       }
       const add = document.createElement("button");
-      add.append(createElement(Plus),"Yeni sayfa");
+      add.append(createElement(Plus), "Yeni sayfa");
       add.onclick = () => start(book);
       branch.append(add);
       tree.append(branch);
     }
-  } catch(e) {
+  } catch (e) {
     tree.textContent = e.message + " Sayfayı yenile.";
-  } finally { $("#home").inert = false; }
+  } finally {
+    $("#home").inert = false;
+  }
 }
 $("#library").onclick = async () => {
   if (await save()) await library();
 };
-$("#send").onclick = async () => {
+async function analyze(study) {
   const text = editor.getText(),
-    summary = page.summary,
     target = page;
-  if (!text.trim() || !summary?.trim())
-    return toast("Önce metni ve Almanca özetini yaz.");
+  const summary = study ? "" : page.summary || "";
+  if (!text.trim()) return toast("Önce Almanca metnini yaz.");
+  if (!study && !summary.trim())
+    return toast("Almanca yanıtını veya özetini yaz.");
   if (text.length > 16000)
     return toast("Analiz için metni 16.000 karaktere kısalt.");
-  $("#send").disabled = true;
-  $("#feedback").textContent = "İnceleniyor…";
+  const notice = $("#notice");
+  (study ? $("#study") : $("#send")).textContent = "Hazırlanıyor…";
+  $("#study").disabled = $("#send").disabled = true;
+  notice.textContent = study ? "Çalışma hazırlanıyor…" : "Yanıtın inceleniyor…";
   try {
-    const result = await request("analyze", { text, summary });
-    if (
-      page === target &&
-      page.summary === summary &&
-      editor.getText() === text
-    ) {
-      $("#feedback").textContent = page.feedback = result;
-      changed();
+    const result = await request("analyze", {
+      text,
+      summary,
+      lesson: study ? "" : page.lesson || "",
+    });
+    if (page !== target) return;
+    if (editor.getText() !== text || (!study && page.summary !== summary)) {
+      notice.textContent = "Metin değişti. Tekrar deneyebilirsin.";
+      return;
     }
+    if (study) {
+      $("#lesson").textContent = page.lesson = result;
+      clearFeedback();
+    } else $("#feedback").textContent = page.feedback = result;
+    notice.textContent = "";
+    changed();
   } catch (e) {
-    if (page === target) $("#feedback").textContent = e.message;
+    if (page === target) notice.textContent = e.message;
   } finally {
-    $("#send").disabled = false;
+    $("#study").textContent = "Çalışma hazırla";
+    $("#send").textContent = "Yanıtımı değerlendir";
+    $("#study").disabled = $("#send").disabled = false;
   }
-};
+}
+$("#study").onclick = () => analyze(true);
+$("#send").onclick = () => analyze(false);
 await library();

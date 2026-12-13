@@ -1,0 +1,100 @@
+import schema from "./node_modules/onnxruntime-web/lib/onnxjs/ort-schema/protobuf/onnx.js";
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+// Tiny ONNX graph with the Piper input signature. Echo the scales as PCM.
+const tensor = (name, elemType, dims) => ({
+  name,
+  type: {
+    tensorType: {
+      elemType,
+      shape: { dim: dims.map((dimValue) => ({ dimValue })) },
+    },
+  },
+});
+const model = schema.onnx.ModelProto.encode({
+  irVersion: 8,
+  opsetImport: [{ version: 13 }],
+  graph: {
+    name: "speech-test",
+    input: [
+      tensor("input", 7, [1, null]),
+      tensor("input_lengths", 7, [1]),
+      tensor("scales", 1, [3]),
+    ],
+    output: [tensor("output", 1, [3])],
+    node: [{ opType: "Identity", input: ["scales"], output: ["output"] }],
+  },
+}).finish();
+const browser = await chromium.launch({
+  executablePath: "/usr/bin/chromium",
+  args: ["--no-sandbox"],
+});
+try {
+  const p = await browser.newPage();
+  p.on("console", (m) => console.log(m.text().slice(0, 350)));
+  p.on("pageerror", console.error);
+  let downloads = 0;
+  await p.context().route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.host === "huggingface.co") {
+      downloads++;
+      assert.ok(url.pathname.includes("de_DE-kerstin-low.onnx"));
+      return route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        body: url.pathname.endsWith(".json")
+          ? JSON.stringify({
+              espeak: { voice: "de" },
+              audio: { sample_rate: 16000 },
+              inference: { noise_scale: 0.66, length_scale: 1, noise_w: 0.8 },
+            })
+          : model,
+      });
+    }
+    if (url.pathname === "/")
+      return route.fulfill({ contentType: "text/html", body: "<body></body>" });
+    const file = url.pathname;
+    return route.fulfill({
+      body: await readFile("public" + file),
+      contentType: file.endsWith(".wasm")
+        ? "application/wasm"
+        : file.endsWith(".data")
+          ? "application/octet-stream"
+          : "text/javascript",
+    });
+  });
+  await p.goto("https://localhost/");
+  for (const rate of [1, 0.75]) {
+    const result = await p.evaluate(
+      (rate) =>
+        new Promise((resolve, reject) => {
+          const w = new Worker("/piper/kerstin.js");
+          w.onerror = (e) => reject(Error(e.message));
+          const timeout = setTimeout(() => reject(Error("timeout")), 10000);
+          let n = 0;
+          w.onmessage = ({ data }) => {
+            if (data.loading) return;
+            if (data.error) return reject(Error("synthesis failed"));
+            n++;
+            if (data.last) {
+              clearTimeout(timeout);
+              resolve([data.pcm[1], n]);
+              w.terminate();
+            }
+          };
+          w.postMessage({
+            id: 1,
+            text: "Heute scheint die Sonne. ".repeat(10),
+            rate,
+          });
+        }),
+      rate,
+    );
+    assert.ok(Math.abs(result[0] - 1 / rate) < 0.001);
+    assert.ok(result[1] >= 2);
+  }
+  assert.equal(downloads, 2);
+  console.log("Speech PASS");
+} finally {
+  await browser.close();
+}

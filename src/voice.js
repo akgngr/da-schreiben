@@ -1,4 +1,4 @@
-import { audioControls } from "./speech.js";
+import { audioControls, stopSpeech } from "./speech.js";
 import { tokens } from "./sentence.js";
 import { compare } from "./compare.js";
 
@@ -46,7 +46,7 @@ export function voicePanel(request, context, changed, ensureSaved) {
     release();
     clearAudio();
     root.querySelectorAll("audio").forEach((a) => a.pause());
-    window.speechSynthesis?.cancel();
+    stopSpeech();
     root.hidden = true;
     keep.checked = false;
     source = "";
@@ -63,6 +63,7 @@ export function voicePanel(request, context, changed, ensureSaved) {
     if (busy || recorder) return;
     text = text.trim().replace(/\s+/gu, " ");
     if (source === text && text) return;
+    stopSpeech();
     controller?.abort();
     controller = new AbortController();
     clearAudio();
@@ -221,7 +222,7 @@ export function voicePanel(request, context, changed, ensureSaved) {
     }
     const signal = controller.signal;
     lock(true);
-    window.speechSynthesis?.cancel();
+    stopSpeech();
     root.querySelectorAll("audio").forEach((a) => a.pause());
     status.textContent = "Mikrofon izni bekleniyor…";
     let stream;

@@ -16,7 +16,9 @@ Kitap adının yanındaki kalemle tüm sayfaların bağlı olduğu kitabı yenid
 
 Metin ve sonuçlar sayfanın okuma geçmişine eklenir. Ses yalnız **Sesimi de R2’de sakla** işaretliyse kullanıcıya özel alana yazılır. Geçmişten denemeyi silmek ses dosyasını da kaldırır. Kitap silinince ses kayıtları da silinir. Grafik aynı metnin son yedi denemesini, telaffuz defteri sayfada en az iki kez farklı algılanan veya atlanan kelimeleri gösterir.
 
-**Oku** panelinde renkler özneyi, fiili, Akkusativ, Dativ ve edatları gösterir. **Neden böyle?** ve takip soruları seçilen cümleyle birlikte Workers AI’a gider. Dinleme tarayıcının Almanca ses desteğine bağlıdır.
+**Oku** panelinde renkler özneyi, fiili, Akkusativ, Dativ ve edatları gösterir. **Neden böyle?** ve takip soruları seçilen cümleyle birlikte Workers AI’a gider. **Dinle** ve **Yavaş** düğmeleri [Kerstin low](https://huggingface.co/rhasspy/piper-voices/tree/main/de/de_DE/kerstin/low) sesini kullanır. İlk dinlemede Hugging Face üzerinden ONNX modeli ve ayarları (~63 MB), uygulamadan çalışma dosyaları (~30 MB) indirilir. Tarayıcı izin verirse model Cache Storage içinde tutulur. Metin tarayıcıda işlenir ve ses üretimi Workers AI kotası tüketmez. Model yüklenemezse **Tarayıcı sesi** isteğe bağlıdır. Bu seçenek cihazın konuşma servisini kullanır.
+
+[Güncel Piper](https://github.com/OHF-Voice/piper1-gpl) Python/C++ çalışma ortamı yerine tarayıcıda Piper modeli, @diffusionstudio/piper-wasm ve ONNX Runtime Web ile çalışır. Dağıtım için npm run build gereklidir. test-speech.mjs, Kerstin dosyasını indirmeden gerçek Almanca fonem dönüştürücüsünü ve küçük bir ONNX test grafiğini çalıştırır.
 
 - **Gramer defteri** kayıtlı analizleri konularına göre gruplar. Etiketler yapay zekânın açıklamalarından çıkarılır.
 - **Tekrar kartları** yeni kelimeleri ve hatalı alıştırmaları bir gün sonra getirir. Başarıyla 3, 7 ve ardından 14 günlük aralıklara geçilir. Yanlışta süre bir güne iner. Aynı kelimeye iki kez bakmak onu bugüne alır. Eski kayıtlı kelimeler ilk tekrara hazırdır.

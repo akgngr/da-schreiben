@@ -1,4 +1,4 @@
-import { audioControls } from "./speech.js";
+import { audioControls, stopSpeech } from "./speech.js";
 import { topics, validSelection } from "./sentence.js";
 
 export function readingPanel(request, open, getPageId, difficulty) {
@@ -10,7 +10,7 @@ export function readingPanel(request, open, getPageId, difficulty) {
   let controller, timer, current;
   function reset() {
     clearTimeout(timer);
-    window.speechSynthesis?.cancel();
+    stopSpeech();
     controller?.abort();
     controller = null;
     current = null;

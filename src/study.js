@@ -1,5 +1,5 @@
 import { tokens } from "./sentence.js";
-import { audioControls } from "./speech.js";
+import { audioControls, stopSpeech } from "./speech.js";
 
 const day = (offset = 0) => {
   const d = new Date();
@@ -218,7 +218,7 @@ export function setupStudy(pages, request, reload) {
         root,
       );
       dialog.onclose = () => {
-        window.speechSynthesis?.cancel();
+        stopSpeech();
         if (button.id === "reviews") reload();
       };
       dialog.showModal();

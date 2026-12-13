@@ -1,3 +1,4 @@
+import { voicePanel } from "./voice.js";
 import { study, setupStudy, record, lookupCard } from "./study.js";
 import { readingPanel } from "./reading.js";
 import { tokens } from "./sentence.js";
@@ -352,6 +353,31 @@ const reading = readingPanel(
     return i < 0;
   },
 );
+const voice = voicePanel(
+  request,
+  () => ({ page, id }),
+  changed,
+  async () => {
+    if (!etag && !dirty && !saving) changed();
+    if (!(await save())) throw Error("Önce sayfayı kaydetmeyi tekrar dene.");
+  },
+);
+$("#readVoice").onclick = () => {
+  if (voice.active()) return;
+  const text = !$("#sentence").hidden
+    ? $("#sentence blockquote").textContent
+    : editor.getText().trim().split(/\n+/)[0];
+  reading.reset();
+  $("#words").hidden = true;
+  voice.open(text);
+};
+$("#readText").onclick = () => {
+  if (!voice.active()) return;
+  const text = $("#voice blockquote").textContent;
+  voice.reset();
+  $("#words").hidden = false;
+  if (tokens(text).length >= 2 && tokens(text).length <= 40) reading.run(text);
+};
 const menu = $("#toolbar");
 let selectionStart,
   sentenceGesture = false;
@@ -373,10 +399,16 @@ function updateMenu() {
   )
     return hideMenu();
   const word = selection.toString().trim();
-  if (mode === 1 && sentenceGesture && tokens(word).length >= 2) {
+  if (
+    mode === 1 &&
+    (voice.active()
+      ? tokens(word).length > 0
+      : sentenceGesture && tokens(word).length >= 2)
+  ) {
     hideMenu();
     $("#toast").hidden = true;
-    reading.schedule(word);
+    if (voice.active()) voice.select(word);
+    else reading.schedule(word);
     return;
   }
   const single = /^[\p{L}\p{M}-]{1,80}$/u.test(word);
@@ -490,6 +522,7 @@ function panel(open) {
   $("aside").hidden = !open;
   if (!open) {
     clearTimeout(autoTimer);
+    voice.reset();
     reading.reset();
     $("#words").hidden = mode === 2;
   } else if (mode === 2) scheduleTraining();
@@ -505,6 +538,8 @@ $("#collapse").onclick = () => {
 };
 function switchMode(i) {
   reading.reset();
+  voice.reset();
+  $("#readTabs").hidden = i !== 1;
   mode = i;
   window.getSelection()?.removeAllRanges();
   $("#panel").hidden = i === 0;
@@ -591,6 +626,7 @@ function showHome(home) {
   $("#toast").hidden = true;
   if (home) {
     hideMenu();
+    voice.reset();
     reading.reset();
     clearTimeout(autoTimer);
     document.title = "Wortblatt · Kitaplığım";

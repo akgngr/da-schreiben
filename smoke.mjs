@@ -19,9 +19,21 @@ assert.equal(card.due, tomorrow);
 lookupCard(oldPage, ["Haus", "ev"]);
 lookupCard(oldPage, ["Haus", "ev"]);
 assert.ok(card.due < tomorrow);
+import { compare } from "./src/compare.js";
+assert.deepEqual(
+  compare("Das ist ein Buch.", "das war ein gutes Buch!").edits,
+  [{ expected: "ist", heard: "war" }, { heard: "gutes" }],
+);
+assert.deepEqual(compare("Ein gutes Buch", "Ein Buch").edits, [
+  { expected: "gutes" },
+]);
 const browser = await chromium.launch({
   executablePath: "/usr/bin/chromium",
-  args: ["--no-sandbox"],
+  args: [
+    "--no-sandbox",
+    "--use-fake-device-for-media-stream",
+    "--use-fake-ui-for-media-stream",
+  ],
 });
 const server = spawn(
   "node",
@@ -233,6 +245,48 @@ try {
     assert.ok(firstChunk.entries[0].tags.includes("Präsens"));
     assert.ok(firstChunk.cursor);
     assert.ok((await notebook(firstChunk.cursor)).entries.length);
+    const voiceUrl = "http://localhost/api/voice/" + pageId;
+    const voiceEnv = {
+      LOCAL: "yes",
+      BOOKS,
+      AI: {
+        run: async (model, input) => {
+          if (model.includes("whisper")) {
+            assert.equal(input.language, "de");
+            return { text: "Heute scheint Sonne." };
+          }
+          return { response: "Artikel üben." };
+        },
+      },
+    };
+    const upload = async (keep) =>
+      (
+        await worker.fetch(
+          new Request(voiceUrl, {
+            method: "POST",
+            headers: {
+              Origin: "http://localhost",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              source: keyText,
+              audio: btoa("sample"),
+              type: "audio/webm",
+              keep,
+            }),
+          }),
+          voiceEnv,
+        )
+      ).json();
+    assert.equal((await upload(false)).file, undefined);
+    assert.equal((await BOOKS.list({ prefix: "_voice/" })).objects.length, 0);
+    const savedVoice = await upload(true);
+    assert.equal(savedVoice.tip, "Artikel üben.");
+    const playback = await worker.fetch(
+      new Request(voiceUrl + "/" + savedVoice.file),
+      voiceEnv,
+    );
+    assert.equal(await playback.text(), "sample");
     const deletion = await worker.fetch(
       new Request("http://localhost/api/books", {
         method: "DELETE",
@@ -350,6 +404,31 @@ try {
   await p.click("text=Yeniden analiz et");
   await p.waitForSelector("#breakdown b");
   assert.equal(requests[2].refresh, true);
+  await p.route("**/api/voice/*", (route) => {
+    const v = route.request().postDataJSON();
+    assert.equal(v.keep, false);
+    assert.equal(v.source, "Heute scheint die Sonne.");
+    assert.ok(v.audio.length > 100);
+    return route.fulfill({
+      json: { heard: "Heute scheint Sonne.", tip: "Artikel üben." },
+    });
+  });
+  await p.click("#readVoice");
+  await p.click("#record");
+  await p.getByText("■ Kaydı durdur").waitFor();
+  await p.waitForTimeout(1000);
+  await p.click("#record");
+  await p.click("#evaluate");
+  await p.locator("#feedback").getByText("Atlanan").waitFor();
+  assert.match(await p.innerText("#feedback"), /%75/);
+  await p.click("#record");
+  await p.getByText("■ Kaydı durdur").waitFor();
+  await p.click("#collapse");
+  await p.click("#panel");
+  await p.click("#readVoice");
+  await p.waitForSelector("#attempts details");
+  await p.click("#readText");
+  await p.waitForSelector("#breakdown b");
   await p.click("text=Analiz");
   await p.click("#study");
   await p.getByText(/Workers AI bağlı/).waitFor();

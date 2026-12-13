@@ -51,6 +51,31 @@
       <button id="collapse" title="Paneli kapat">
         <i data-lucide="x"></i>
       </button>
+      <div id="readTabs" hidden>
+        <button id="readText" aria-pressed="true">Cümle analizi</button>
+        <button id="readVoice" aria-pressed="false">Sesli okuma</button>
+      </div>
+      <section id="voice" hidden>
+        <h2>Sesli okuma</h2>
+        <p>
+          Metinden en fazla 150 kelime seç. Önce dinle, sonra aynı ritimle oku.
+        </p>
+        <blockquote lang="de"></blockquote>
+        <div id="shadow"></div>
+        <label
+          ><input id="keepAudio" type="checkbox" />Sesimi de R2’de sakla</label
+        >
+        <small
+          >Analiz için kayıt Cloudflare’a gönderilir. Metin ve sonuçlar sayfaya
+          kaydedilir.</small
+        >
+        <button class="primary" id="record">Kaydı başlat</button>
+        <div id="voiceStatus" role="status"></div>
+        <audio controls hidden></audio>
+        <button id="evaluate" hidden>Okumamı analiz et</button>
+        <div id="feedback"></div>
+        <div id="attempts"></div>
+      </section>
       <section hidden id="sentence">
         <h2><i data-lucide="sparkles"></i>Cümle analizi</h2>
         <button>← Kelimelerim</button>

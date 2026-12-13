@@ -1,3 +1,4 @@
+import { voiceApi, voicePrefix } from "./transcribe.js";
 import { explain } from "./grammar.js";
 import { topics, validSelection } from "./sentence.js";
 import { activityType, generate } from "./exercises.js";
@@ -57,6 +58,8 @@ export default {
       return json(Object.hasOwn(dictionary, term) ? dictionary[term] : []);
     }
     const bucket = env.BOOKS;
+    if (pathname.startsWith("/api/voice/"))
+      return voiceApi(req, env, prefix, model, json, fail);
     const analysisPrefix = (id) => "_sentences/" + prefix + id + "/";
     if (
       (pathname === "/api/pages" && req.method === "GET") ||
@@ -100,12 +103,17 @@ export default {
         const key = (item) => prefix + item.id + ".json";
         if (req.method === "DELETE") {
           for (const page of pages) {
-            let list;
-            do {
-              list = await bucket.list({ prefix: analysisPrefix(page.id) });
-              if (list.objects.length)
-                await bucket.delete(list.objects.map((o) => o.key));
-            } while (list.truncated);
+            for (const folder of [
+              analysisPrefix(page.id),
+              voicePrefix(prefix, page.id),
+            ]) {
+              let list;
+              do {
+                list = await bucket.list({ prefix: folder });
+                if (list.objects.length)
+                  await bucket.delete(list.objects.map((o) => o.key));
+              } while (list.truncated);
+            }
           }
           for (let i = 0; i < pages.length; i += 1000)
             await bucket.delete(pages.slice(i, i + 1000).map(key));

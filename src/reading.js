@@ -182,5 +182,5 @@ export function readingPanel(request, open, getPageId, difficulty) {
       if (window.getSelection().toString().trim() === text) run(text);
     }, 350);
   }
-  return { reset, schedule };
+  return { reset, schedule, run };
 }

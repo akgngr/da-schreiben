@@ -10,6 +10,12 @@ Kitap adının yanındaki kalemle tüm sayfaların bağlı olduğu kitabı yenid
 
 **Oku** modunda fareyle 2–40 kelimelik bir bölüm seçtiğinde önce sayfanın R2 kayıtlarına bakılır. Analiz yoksa yalnız seçilen metin (en fazla 600 karakter) Workers AI’a gönderilir. Sağ panelde Türkçe çeviri, cümle yapısı, sözcüklerin temel biçimleri ve çekim nedenleri gösterilir. Başarılı sonuçlar kullanıcı ve sayfa bazında R2’de süre sınırı olmadan saklanır. Metni düzenlemek eski analizleri silmez. **Yeniden analiz et** AI kotası kullanır ve başarılı olursa önceki sonucu değiştirir. Kitap silindiğinde analizleri de silinir. Tek kelime seçiminde sözlük açılır.
 
+**Oku → Sağ panel → Sesli okuma** ile bir bölüm seç (en fazla 150 kelime, 1500 karakter). Örnek sesi normal veya yavaş dinle. HTTPS veya localhost üzerinde mikrofon izni ver, kaydı başlat ve en geç 90 saniye sonra durdur. Sekme gizlenirse kayıt durur. Analizden önce paneli kapatırsan geçici kayıt kaybolur.
+
+**Okumamı analiz et** ile ses Cloudflare Workers AI Whisper Large V3 Turbo modeline Almanca yazıya çeviri için gönderilir. Mevcut Llama modeli metne ve farklara göre kısa bir öneri üretir. İki çağrı da AI kotasını kullanır. Metin uyumu, atlanan, eklenen ve değişen sözcüklerin sayısını kaynak sözcük sayısına oranlayarak hesaplanır. Tanıma hataları sonucu etkileyebilir. Fonem analizi yapılmaz. Hız, algılanan kelime sayısı ve duraklamalar dahil kayıt süresine dayanır.
+
+Metin ve sonuçlar sayfanın okuma geçmişine eklenir. Ses yalnız **Sesimi de R2’de sakla** işaretliyse kullanıcıya özel alana yazılır. Geçmişten denemeyi silmek ses dosyasını da kaldırır. Kitap silinince ses kayıtları da silinir. Grafik aynı metnin son yedi denemesini, telaffuz defteri sayfada en az iki kez farklı algılanan veya atlanan kelimeleri gösterir.
+
 **Oku** panelinde renkler özneyi, fiili, Akkusativ, Dativ ve edatları gösterir. **Neden böyle?** ve takip soruları seçilen cümleyle birlikte Workers AI’a gider. Dinleme tarayıcının Almanca ses desteğine bağlıdır.
 
 - **Gramer defteri** kayıtlı analizleri konularına göre gruplar. Etiketler yapay zekânın açıklamalarından çıkarılır.

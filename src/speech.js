@@ -18,13 +18,15 @@ export function stopSpeech() {
   old.status.textContent = "";
   old.stop.hidden = true;
 }
-function fail() {
+function fail(
+  reason = "Ses oynatılamadı. Tarayıcı ses izinlerini kontrol et.",
+) {
   const item = current;
   worker?.terminate();
   worker = null;
   stopSpeech();
   if (!item) return;
-  item.status.textContent = "Kerstin yüklenemedi.";
+  item.status.textContent = reason;
   if (window.speechSynthesis && window.SpeechSynthesisUtterance)
     item.fallback.hidden = false;
 }
@@ -36,7 +38,7 @@ function receive({ data }) {
     return;
   }
   if (data.id !== item.id) return;
-  if (data.error) return fail();
+  if (data.error) return fail(data.error);
   try {
     const buffer = context.createBuffer(1, data.pcm.length, data.hz);
     buffer.copyToChannel(data.pcm, 0);
@@ -107,7 +109,8 @@ export function audioControls(text) {
       });
       worker ??= new Worker("/piper/kerstin.js");
       worker.onmessage = receive;
-      worker.onerror = fail;
+      worker.onerror = () =>
+        fail("Kerstin başlatılamadı. Sayfayı yenileyip tekrar dene.");
       worker.postMessage({
         id: item.id,
         text: text.replace(/\s+/gu, " ").trim(),

@@ -39,6 +39,34 @@ export default {
         req.headers.get("Content-Type") !== "application/json")
     )
       return fail(403);
+    // Only the two public voice assets are allowed. Never forward Access headers.
+    if (
+      req.method === "GET" &&
+      ["/api/kerstin/model", "/api/kerstin/config"].includes(pathname)
+    ) {
+      const config = pathname.endsWith("/config");
+      const source =
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/kerstin/low/de_DE-kerstin-low.onnx" +
+        (config ? ".json" : "");
+      const upstream = await fetch(source, { redirect: "follow" }).catch(
+        () => null,
+      );
+      if (
+        upstream?.status !== 200 ||
+        upstream.headers.get("content-type")?.includes("text/html")
+      )
+        return fail(502);
+      // Stream the model rather than buffering it in the Worker.
+      return new Response(upstream.body, {
+        headers: {
+          "Content-Type": config
+            ? "application/json"
+            : "application/octet-stream",
+          "Cache-Control": "private, max-age=86400",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
     const prefix = encodeURIComponent(user) + "/";
     const json = (data) =>
       Response.json(data, { headers: { "Cache-Control": "no-store" } });

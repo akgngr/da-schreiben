@@ -1,6 +1,8 @@
 import schema from "./node_modules/onnxruntime-web/lib/onnxjs/ort-schema/protobuf/onnx.js";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+import worker from "./src/worker.js";
+
 import { readFile } from "node:fs/promises";
 // Tiny ONNX graph with the Piper input signature. Echo the scales as PCM.
 const tensor = (name, elemType, dims) => ({
@@ -26,6 +28,25 @@ const model = schema.onnx.ModelProto.encode({
     node: [{ opType: "Identity", input: ["scales"], output: ["output"] }],
   },
 }).finish();
+const originalFetch = globalThis.fetch;
+try {
+  let calls = 0;
+  globalThis.fetch = async (url, options) => {
+    calls++;
+    assert.equal(options.headers, undefined);
+    assert.ok(url.endsWith("de_DE-kerstin-low.onnx"));
+    return new Response(model);
+  };
+  const path = "http://localhost/api/kerstin/model";
+  const request = new Request(path, { headers: { Cookie: "private" } });
+  assert.equal((await worker.fetch(request, {})).status, 403);
+  assert.equal(calls, 0);
+  const result = await worker.fetch(request, { LOCAL: "yes" });
+  assert.deepEqual(Buffer.from(await result.arrayBuffer()), model);
+  assert.equal(calls, 1);
+} finally {
+  globalThis.fetch = originalFetch;
+}
 const browser = await chromium.launch({
   executablePath: "/usr/bin/chromium",
   args: ["--no-sandbox"],
@@ -37,6 +58,12 @@ try {
   let downloads = 0;
   await p.context().route("**/*", async (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.startsWith("/api/kerstin/")) {
+      if (url.pathname.endsWith("/config"))
+        return route.fulfill({ status: 502 });
+      downloads++;
+      return route.fulfill({ body: model });
+    }
     if (url.host === "huggingface.co") {
       downloads++;
       assert.ok(url.pathname.includes("de_DE-kerstin-low.onnx"));
@@ -51,6 +78,7 @@ try {
           : model,
       });
     }
+    if (process.env.SPEECH_TEST_URL) return route.continue();
     if (url.pathname === "/")
       return route.fulfill({ contentType: "text/html", body: "<body></body>" });
     const file = url.pathname;
@@ -63,7 +91,7 @@ try {
           : "text/javascript",
     });
   });
-  await p.goto("https://localhost/");
+  await p.goto(process.env.SPEECH_TEST_URL || "https://localhost/");
   for (const rate of [1, 0.75]) {
     const result = await p.evaluate(
       (rate) =>
@@ -74,7 +102,7 @@ try {
           let n = 0;
           w.onmessage = ({ data }) => {
             if (data.loading) return;
-            if (data.error) return reject(Error("synthesis failed"));
+            if (data.error) return reject(Error(data.error));
             n++;
             if (data.last) {
               clearTimeout(timeout);

@@ -6,52 +6,91 @@ const url =
   "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/kerstin/low/de_DE-kerstin-low.onnx";
 let engine, ids;
 async function load() {
-  const cache = await self.caches
-    ?.open("wortblatt-kerstin-v1")
-    .catch(() => null);
-  const missing = new Set();
-  async function get(path) {
-    const hit = await cache?.match(path);
-    if (hit) return hit;
-    missing.add(path);
-    postMessage({ loading: true });
-    const res = await fetch(path, {
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
+  let cache;
+  try {
+    cache = await self.caches?.open("wortblatt-kerstin-v2");
+  } catch {}
+  async function get(config) {
+    const path = config ? "/api/kerstin/config" : "/api/kerstin/model";
+    const key = new URL(path, self.location.origin).href;
+    const name = config ? "Ses ayarları" : "Ses modeli";
+    let last;
+    for (const via of ["cache", "app", "direct"]) {
+      try {
+        let res;
+        if (via === "cache") {
+          res = await cache?.match(key);
+          if (!res) continue;
+        } else {
+          postMessage({ loading: true });
+          const direct = via === "direct";
+          res = await fetch(direct ? url + (config ? ".json" : "") : key, {
+            credentials: direct ? "omit" : "same-origin",
+            referrerPolicy: "no-referrer",
+            signal: AbortSignal.timeout?.(120000),
+          });
+        }
+        if (res.status !== 200) throw Error("HTTP " + res.status);
+        if (res.headers.get("content-type")?.includes("text/html"))
+          throw Error("HTML");
+        const value = config ? await res.json() : await res.arrayBuffer();
+        if (config) {
+          if (
+            !value?.espeak?.voice ||
+            !value.audio?.sample_rate ||
+            !value.inference
+          )
+            throw Error("config");
+        } else if (!value.byteLength || new Uint8Array(value)[0] !== 8)
+          throw Error("ONNX");
+        if (cache && via !== "cache") {
+          try {
+            await cache.put(
+              key,
+              new Response(config ? JSON.stringify(value) : value),
+            );
+          } catch {}
+        }
+        return value;
+      } catch (e) {
+        last = e;
+        console.warn(name, via, e);
+      }
+    }
+    throw Error(name + " indirilemedi. Bağlantını ve oturumunu kontrol et.", {
+      cause: last,
     });
-    if (!res.ok) throw Error("Model unavailable");
-    return res;
   }
-  const [config, model, phonemes] = await Promise.all([
-    get(url + ".json"),
-    get(url),
+  const [settings, bytes, phonemes] = await Promise.all([
+    get(true),
+    get(false),
     createPiperPhonemize({
       print(line) {
         ids = JSON.parse(line).phoneme_ids;
       },
+    }).catch(() => {
+      throw Error("Almanca okuma dosyaları açılamadı.");
     }),
   ]);
-  const settings = await config.json();
-  const bytes = await model.arrayBuffer();
-  const session = await ort.InferenceSession.create(bytes, {
-    executionProviders: ["wasm"],
-  });
-  if (cache) {
-    if (missing.has(url))
-      await cache.put(url, new Response(bytes)).catch(() => {});
-    if (missing.has(url + ".json"))
-      await cache
-        .put(url + ".json", new Response(JSON.stringify(settings)))
-        .catch(() => {});
+  try {
+    const session = await ort.InferenceSession.create(bytes, {
+      executionProviders: ["wasm"],
+    });
+    return { settings, session, phonemes };
+  } catch (e) {
+    console.warn(e);
+    await cache?.delete("/api/kerstin/model").catch(() => {});
+    throw Error("Ses modeli açılamadı. Önbellek temizlendi, tekrar dene.");
   }
-  return { settings, session, phonemes };
 }
 let latest;
 onmessage = async ({ data: { id, text, rate } }) => {
   latest = id;
   if (!text) return;
+  let ready = false;
   try {
     const { settings, session, phonemes } = await (engine ??= load());
+    ready = true;
     const { noise_scale, length_scale, noise_w } = settings.inference;
     const chunks = text.match(/.{1,190}(?:[.!?]+\s*|\s+|$)|.{1,190}/gu);
     for (const [index, chunk] of chunks.entries()) {
@@ -95,6 +134,11 @@ onmessage = async ({ data: { id, text, rate } }) => {
     }
   } catch (error) {
     console.warn(error);
-    postMessage({ id, error: true });
+    postMessage({
+      id,
+      error: ready
+        ? "Ses üretilemedi. Daha kısa bir metin dene."
+        : error.message,
+    });
   }
 };

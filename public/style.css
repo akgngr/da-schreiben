@@ -1267,3 +1267,149 @@ header nav svg,
 #analysis:has(#train[aria-pressed="true"]) #thread {
   padding-top: 2px;
 }
+main:has(#sentence:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr) clamp(375px, 35vw, 540px);
+}
+#sentence {
+  padding: 32px 7%;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+#sentence h2 {
+  font-size: 23px;
+}
+#sentence button {
+  font-size: 13px;
+  color: var(--green);
+  padding: 7px 0;
+}
+#sentence blockquote {
+  margin: 16px 0 24px;
+  font: italic 20px/1.5 Georgia;
+}
+#breakdown h3 {
+  margin: 22px 0 6px;
+  font-size: 15px;
+}
+#breakdown p {
+  color: #42544a;
+  margin: 5px 0;
+}
+#breakdown > p:first-of-type {
+  font: 18px/1.5 Georgia;
+  color: var(--ink);
+}
+#breakdown > div {
+  background: #fffefa;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 15px;
+  margin-top: 8px;
+}
+#breakdown b {
+  font: bold 19px Georgia;
+}
+#breakdown b span {
+  color: #50795e;
+  font-weight: 400;
+}
+#breakdown em {
+  display: block;
+  color: #567560;
+  font: 13px Arial;
+  margin: 5px 0 9px;
+}
+.tiptap[contenteditable="false"],
+.tiptap[contenteditable="false"] * {
+  user-select: text;
+  -webkit-user-select: text;
+}
+[data-role="Fiil"] {
+  color: #ae3e39;
+}
+[data-role="Özne"] {
+  color: #245fa1;
+}
+[data-role="Dativ"] {
+  color: #ad5506;
+}
+[data-role="Akkusativ"] {
+  color: #1c7541;
+}
+[data-role="Edat"] {
+  color: #794ba3;
+}
+#sentence [data-role] {
+  font-weight: bold;
+}
+.listen,
+#tools,
+#breakdown section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#tools {
+  margin: 20px 0;
+}
+#tools button,
+#progress button,
+#sentence section button,
+#sentence .listen button {
+  padding: 7px 11px;
+  background: #edf3eb;
+  border-radius: 20px;
+  font-size: 13px;
+  color: var(--green);
+}
+#progress button {
+  display: inline-flex;
+  margin: 3px;
+}
+#progress > button {
+  float: right;
+}
+#progress {
+  width: min(580px, 94vw);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#progress summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+#progress section,
+#progress details {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+#sentence section {
+  margin-top: 16px;
+  font-size: 13px;
+}
+#sentence section button[aria-pressed="true"],
+#tools button:hover,
+#progress button:hover {
+  background: var(--green);
+  color: white;
+}
+#breakdown input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: end;
+  text-align: center;
+  font-size: 11px;
+}
+.week div div {
+  background: #65927c;
+  margin: 5px auto;
+  width: 55%;
+  border-radius: 5px;
+}

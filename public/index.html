@@ -51,13 +51,20 @@
       <button id="collapse" title="Paneli kapat">
         <i data-lucide="x"></i>
       </button>
+      <section hidden id="sentence">
+        <h2><i data-lucide="sparkles"></i>Cümle analizi</h2>
+        <button>← Kelimelerim</button>
+        <blockquote lang="de"></blockquote>
+        <div id="breakdown" role="status"></div>
+      </section>
       <section id="words">
         <h2>
           <i data-lucide="bookmark"></i>Kelimelerim <small id="total"></small>
         </h2>
         <p>
-          Metinden bir kelime seçip Türkçe anlamını ekle. Anlamını görmek için
-          işaretli kelimeye tıkla.
+          Oku modunda bir cümle seçerek çevirisini ve dil bilgisi analizini gör.
+          Tek kelime seçip Türkçe anlamını ekle. Anlamını görmek için işaretli
+          kelimeye tıkla.
         </p>
         <label
           ><i data-lucide="search"></i
@@ -169,12 +176,18 @@
         ><button id="start"><i data-lucide="plus"></i>Bağımsız sayfa</button>
       </div>
     </div>
+    <div id="tools" hidden>
+      <button id="notebook">Gramer defteri</button
+      ><button id="reviews">Tekrar kartları</button
+      ><button id="stats">Gelişimim</button>
+    </div>
     <div id="heading">
       <h2>Kitaplığım</h2>
       <button id="resume"></button>
     </div>
     <div id="pages"></div>
   </div>
+  <dialog id="progress"></dialog>
   <div role="status" id="toast" hidden></div>
   <script type="module" src="/app.js"></script>
 </html>

@@ -1,3 +1,6 @@
+import { study, setupStudy, record, lookupCard } from "./study.js";
+import { readingPanel } from "./reading.js";
+import { tokens } from "./sentence.js";
 import {
   gameDock,
   renderGame,
@@ -161,7 +164,32 @@ window.onbeforeunload = (e) => {
     e.returnValue = true;
   }
 };
+let lastActivity = 0,
+  activeSeconds = 0;
+for (const event of ["pointerdown", "keydown", "wheel", "touchmove"])
+  document.addEventListener(event, () => (lastActivity = Date.now()), {
+    passive: true,
+  });
+function flushTime() {
+  if (!activeSeconds) return;
+  const seconds = study(page).seconds;
+  const today = new Date().toLocaleDateString("sv-SE");
+  seconds[today] = (seconds[today] || 0) + activeSeconds;
+  activeSeconds = 0;
+  changed();
+}
+setInterval(() => {
+  if (
+    !document.hidden &&
+    !$("main").hidden &&
+    etag &&
+    Date.now() - lastActivity < 60000
+  ) {
+    if (++activeSeconds >= 60) flushTime();
+  }
+}, 1000);
 document.onvisibilitychange = () => {
+  if (document.hidden) flushTime();
   if (document.hidden && dirty) save();
 };
 const vocabulary = Extension.create({
@@ -279,6 +307,7 @@ $("#search").oninput = render;
 $("#cancel").onclick = () => ($("form").hidden = true);
 function updateWord(meaning) {
   page.words = page.words.filter(([w]) => w !== selected);
+  record(page, selected, meaning, "word", !meaning);
   if (meaning) page.words.unshift([selected, meaning]);
   $("form").hidden = true;
   $("#search").value = "";
@@ -293,10 +322,39 @@ $("form").onsubmit = (e) => {
 $("#remove").onclick = () => updateWord();
 $("#editor").onclick = (e) => {
   const word = e.target.closest(".known")?.dataset.word;
-  if (word && (mode !== 0 || editor.state.selection.empty))
+  if (
+    word &&
+    !sentenceGesture &&
+    (mode !== 0 || editor.state.selection.empty)
+  ) {
+    lookupCard(page, find(word));
+    changed();
     toast(word + " · " + find(word)[1], e.target.closest(".known"));
+  }
 };
+const reading = readingPanel(
+  request,
+  () => panel(true),
+  async () => {
+    const pageId = id;
+    if (!etag && !dirty && !saving) changed();
+    if ((dirty || saving) && !(await save()))
+      throw Error("Önce sayfayı kaydetmeyi tekrar dene.");
+    return pageId;
+  },
+  (sentence, topic, toggle) => {
+    const hard = study(page).hard;
+    const i = hard.findIndex(([s, t]) => s === sentence && t === topic);
+    if (!toggle) return i >= 0;
+    if (i < 0) hard.push([sentence, topic]);
+    else hard.splice(i, 1);
+    changed();
+    return i < 0;
+  },
+);
 const menu = $("#toolbar");
+let selectionStart,
+  sentenceGesture = false;
 let frame,
   dragging = false;
 function hideMenu() {
@@ -315,6 +373,12 @@ function updateMenu() {
   )
     return hideMenu();
   const word = selection.toString().trim();
+  if (mode === 1 && sentenceGesture && tokens(word).length >= 2) {
+    hideMenu();
+    $("#toast").hidden = true;
+    reading.schedule(word);
+    return;
+  }
   const single = /^[\p{L}\p{M}-]{1,80}$/u.test(word);
   if (!single && mode !== 0) return hideMenu();
   const define = $("#define");
@@ -351,9 +415,40 @@ document.addEventListener("pointerdown", (e) => {
   if (!e.target.closest("#definition,#toolbar")) $("form").hidden = true;
   $("#toast").hidden = true;
   dragging = $("#editor").contains(e.target);
+  sentenceGesture = false;
+
+  selectionStart = dragging ? [e.clientX, e.clientY] : null;
   if (!menu.contains(e.target)) hideMenu();
 });
-document.addEventListener("pointerup", () => {
+document.addEventListener("pointerup", (e) => {
+  sentenceGesture =
+    selectionStart &&
+    Math.hypot(e.clientX - selectionStart[0], e.clientY - selectionStart[1]) >
+      3;
+  // Chromium can start a read-only selection at the first mousemove.
+  // Restore the actual press position, including on formatted words.
+  if (
+    mode === 1 &&
+    sentenceGesture &&
+    dragging &&
+    e.pointerType === "mouse" &&
+    !e.shiftKey
+  ) {
+    const sel = window.getSelection();
+    const start = editor.view.posAtCoords({
+      left: selectionStart[0],
+      top: selectionStart[1],
+    });
+    if (start && sel.focusNode && $("#editor").contains(sel.focusNode)) {
+      const anchor = editor.view.domAtPos(start.pos);
+      sel.setBaseAndExtent(
+        anchor.node,
+        anchor.offset,
+        sel.focusNode,
+        sel.focusOffset,
+      );
+    }
+  }
   if (dragging) scheduleMenu();
   dragging = false;
 });
@@ -361,6 +456,7 @@ document.addEventListener("pointercancel", () => {
   dragging = false;
 });
 document.addEventListener("keydown", (e) => {
+  if (e.shiftKey) sentenceGesture = true;
   if (e.key === "Escape") {
     hideMenu();
     $("form").hidden = true;
@@ -392,8 +488,11 @@ for (const [icon, title, cmd, mark] of [
 }
 function panel(open) {
   $("aside").hidden = !open;
-  if (!open) clearTimeout(autoTimer);
-  else if (mode === 2) scheduleTraining();
+  if (!open) {
+    clearTimeout(autoTimer);
+    reading.reset();
+    $("#words").hidden = mode === 2;
+  } else if (mode === 2) scheduleTraining();
   $("#panel").setAttribute("aria-expanded", String(open));
 }
 $("#panel").onclick = () => {
@@ -405,6 +504,7 @@ $("#collapse").onclick = () => {
   if (innerWidth <= 850) window.scrollTo(0, 0);
 };
 function switchMode(i) {
+  reading.reset();
   mode = i;
   window.getSelection()?.removeAllRanges();
   $("#panel").hidden = i === 0;
@@ -437,6 +537,8 @@ function openPage(data, key = crypto.randomUUID(), tag = null) {
   clearTimeout(countTimer);
   editor?.destroy();
   page = data;
+  lastActivity = Date.now();
+  activeSeconds = 0;
   id = key;
   etag = tag;
   $("#title").value = page.title;
@@ -488,6 +590,8 @@ function showHome(home) {
   $("form").hidden = true;
   $("#toast").hidden = true;
   if (home) {
+    hideMenu();
+    reading.reset();
     clearTimeout(autoTimer);
     document.title = "Wortblatt · Kitaplığım";
     blocks.close();
@@ -561,7 +665,7 @@ function manageBook(book, items, remove) {
       book +
       "” kitabı ve içindeki " +
       items.length +
-      " sayfa, kelime notları ve sohbetlerle birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz."
+      " sayfa, kayıtlı cümle analizleri, kelime notları ve sohbetlerle birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz."
     : "Yeni ad kitabın tüm sayfalarında görünecek.";
   $("#renameLabel").hidden = remove;
   input.value = book;
@@ -621,6 +725,7 @@ async function library() {
   $("#home").inert = true;
   try {
     const pages = await request("pages");
+    setupStudy(pages, request, library);
     tree.replaceChildren();
     bookNames.clear();
     if (!pages.length) {
@@ -693,6 +798,7 @@ async function library() {
 }
 $("#library").onclick = async () => {
   if (pending) return toast("Yanıtı bekle veya durdur.");
+  flushTime();
   if (await save()) await library();
 };
 let pending = null;
@@ -792,6 +898,22 @@ function renderChat() {
           game,
           active,
           (refresh = true) => {
+            if (
+              !game.queued &&
+              (game.attempts || (game.finished && !game.points))
+            ) {
+              const q =
+                game.kind === "order"
+                  ? game.options.join(" · ")
+                  : game.question;
+              record(
+                page,
+                q,
+                game.answer,
+                game.kind === "card" ? "word" : game.kind,
+              );
+              game.queued = true;
+            }
             if (
               game.finished &&
               game.step !== undefined &&

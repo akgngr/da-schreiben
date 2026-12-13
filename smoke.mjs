@@ -1,8 +1,24 @@
+import { getPlatformProxy } from "wrangler";
 import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import worker from "./src/worker.js";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+import { grade, lookupCard, record } from "./src/study.js";
+const oldPage = {};
+record(oldPage, "Haus", "ev", "word");
+const card = oldPage.study.cards[0];
+const tomorrow = card.due;
+for (const i of [1, 2, 3, 4]) {
+  grade(card, true);
+  assert.equal(card.level, i);
+  assert.ok(card.due > tomorrow);
+}
+grade(card, false);
+assert.equal(card.due, tomorrow);
+lookupCard(oldPage, ["Haus", "ev"]);
+lookupCard(oldPage, ["Haus", "ev"]);
+assert.ok(card.due < tomorrow);
 const browser = await chromium.launch({
   executablePath: "/usr/bin/chromium",
   args: ["--no-sandbox"],
@@ -113,6 +129,129 @@ try {
     response: JSON.stringify({ ...quiz, answer: "B" }),
   }));
   assert.equal(invalid.status, 502);
+  const breakdown = {
+    translation: "Bugün güneş parlıyor.",
+    structure:
+      "Heute ilk konumda. Çekimli fiil ikinci konumda, özne fiilden sonra.",
+    words: [
+      {
+        form: "Heute",
+        base: "heute",
+        meaning: "bugün",
+        reason: "Zaman zarfı, çekim almaz.",
+      },
+      {
+        role: "Fiil",
+        form: "scheint",
+        base: "scheinen",
+        meaning: "parlıyor",
+        reason:
+          "Özne üçüncü tekil kişi olduğu için Präsens çekimi -t ile biter.",
+      },
+      {
+        form: "die",
+        base: "die",
+        meaning: "belirli artikel",
+        reason: "Dişil tekil özne Nominativ hâlindedir.",
+      },
+      {
+        form: "Sonne",
+        base: "die Sonne",
+        meaning: "güneş",
+        reason: "Tekil özne, Nominativ.",
+      },
+    ],
+  };
+  const proxy = await getPlatformProxy({
+    configPath: "local.json",
+    persist: false,
+  });
+  try {
+    const { BOOKS } = proxy.env;
+    const pageId = crypto.randomUUID();
+    const savedPage = await BOOKS.put("local/" + pageId + ".json", "{}", {
+      customMetadata: { title: "Test", book: "Test" },
+    });
+    let calls = 0;
+    const sentence = async (text, response, refresh = false) =>
+      worker.fetch(
+        new Request("http://localhost/api/sentence", {
+          method: "POST",
+          headers: {
+            Origin: "http://localhost",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ text, pageId, refresh }),
+        }),
+        {
+          LOCAL: "yes",
+          BOOKS,
+          AI: {
+            run: async () => {
+              calls++;
+              return { response: JSON.stringify(response) };
+            },
+          },
+        },
+      );
+    assert.equal((await sentence("Heute", breakdown)).status, 400);
+    assert.equal((await sentence("Heute scheint", breakdown)).status, 502);
+    assert.deepEqual(
+      await (await sentence("Heute scheint die Sonne.", breakdown)).json(),
+      breakdown,
+    );
+    const keyText = "Heute scheint die Sonne.";
+    for (let i = 0; i < 31; i++)
+      assert.equal(
+        (await sentence(keyText + "!".repeat(i + 1), breakdown)).status,
+        200,
+      );
+    const before = calls;
+    assert.deepEqual(
+      await (await sentence("Heute  scheint die Sonne.")).json(),
+      breakdown,
+    );
+    assert.equal(calls, before);
+    assert.equal((await sentence(keyText, {}, true)).status, 502);
+    assert.deepEqual(await (await sentence(keyText)).json(), breakdown);
+    const improved = { ...breakdown, translation: "Bugün güneş ışıldıyor." };
+    await sentence(keyText, improved, true);
+    assert.deepEqual(await (await sentence(keyText)).json(), improved);
+    assert.equal(calls, before + 2);
+    const notebook = async (cursor = "") =>
+      (
+        await worker.fetch(
+          new Request(
+            "http://localhost/api/notebook?cursor=" +
+              encodeURIComponent(cursor),
+          ),
+          proxy.env,
+        )
+      ).json();
+    const firstChunk = await notebook();
+    assert.equal(firstChunk.entries[0].id, pageId);
+    assert.ok(firstChunk.entries[0].tags.includes("Präsens"));
+    assert.ok(firstChunk.cursor);
+    assert.ok((await notebook(firstChunk.cursor)).entries.length);
+    const deletion = await worker.fetch(
+      new Request("http://localhost/api/books", {
+        method: "DELETE",
+        headers: {
+          Origin: "http://localhost",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          book: "Test",
+          versions: { [pageId]: savedPage.etag },
+        }),
+      }),
+      proxy.env,
+    );
+    assert.equal(deletion.status, 200);
+    assert.equal((await BOOKS.list()).objects.length, 0);
+  } finally {
+    await proxy.dispose();
+  }
   const p = await browser.newPage();
   p.on("dialog", (d) => d.accept());
   p.setDefaultTimeout(4000);
@@ -170,6 +309,47 @@ try {
     (await p.locator("#toast").boundingBox()).y <
       (await p.locator(".known").boundingBox()).y,
   );
+  const requests = [];
+  await p.route("**/api/sentence", (route) => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ json: breakdown });
+  });
+  async function dragSentence() {
+    const rect = await p.locator(".tiptap p").first().boundingBox();
+    await p.mouse.move(rect.x + 1, rect.y + 14);
+    await p.mouse.down();
+    await p.mouse.move(rect.x + 3, rect.y + 14);
+    await p.mouse.move(rect.x + rect.width - 3, rect.y + 14, { steps: 10 });
+    await p.mouse.up();
+    await p.waitForSelector("#breakdown b");
+  }
+  await dragSentence();
+  assert.equal(await p.locator("#breakdown b").count(), 4);
+  assert.match(await p.innerText("#breakdown"), /scheint ← scheinen/);
+  assert.equal(
+    await p.innerText("#sentence blockquote [data-role]"),
+    "scheint",
+  );
+  await p.click("#breakdown section button");
+  await p.route(
+    "**/api/analyze",
+    (route) => route.fulfill({ json: "Örnek açıklama" }),
+    { times: 1 },
+  );
+  await p.locator("#breakdown div button").first().click();
+  await p.getByText("Örnek açıklama").waitFor();
+  await p.click("#sentence button");
+  await p.waitForSelector("#words");
+  await p.click("#collapse");
+  await dragSentence();
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].text, "Heute scheint die Sonne.");
+  assert.equal(requests[0].refresh, false);
+  assert.match(requests[0].pageId, /^[a-f0-9-]{36}$/);
+  assert.deepEqual(requests[0], requests[1]);
+  await p.click("text=Yeniden analiz et");
+  await p.waitForSelector("#breakdown b");
+  assert.equal(requests[2].refresh, true);
   await p.click("text=Analiz");
   await p.click("#study");
   await p.getByText(/Workers AI bağlı/).waitFor();
@@ -269,6 +449,36 @@ try {
   assert.equal(await p.inputValue("#title"), "Übung");
   assert.equal(await p.innerText(".known"), "Heute");
   await p.click("#library");
+  await p.route("**/api/notebook?*", (route) =>
+    route.fulfill({
+      json: {
+        entries: [
+          {
+            id: requests[0].pageId,
+            sentence: requests[0].text,
+            tags: ["Präsens"],
+            translation: breakdown.translation,
+            structure: breakdown.structure,
+          },
+        ],
+      },
+    }),
+  );
+  await p.click("#notebook");
+  await p.click("#progress summary");
+  await p
+    .locator("#progress section")
+    .getByText(breakdown.translation)
+    .waitFor();
+  await p.click("#progress > button");
+  await p.click("#stats");
+  await p.getByText(/1 cümle/).waitFor();
+  await p.click("#progress > button");
+  await p.click("#reviews");
+  await p.getByText("Şimdi çalış").click();
+  await p.getByText("Yanıtı göster", { exact: true }).click();
+  await p.locator("#progress").getByText("Bildim").click();
+  await p.click("#progress > button");
   await p.click("#pages details > button:last-child");
   assert.equal(await p.locator("#book").isVisible(), false);
   await p.fill("#title", "Zwei");

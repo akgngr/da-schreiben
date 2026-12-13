@@ -8,6 +8,14 @@ Boş satırda **/** ile paragraf, H1–H3, madde listesi, numaralı liste veya a
 
 Kitap adının yanındaki kalemle tüm sayfaların bağlı olduğu kitabı yeniden adlandırabilirsin. Çöp kutusu kitap adını ve sayfa sayısını gösterir. **Kitabı sil** onayıyla o kitabın tüm sayfaları, kelimeleri ve sohbetleri kalıcı olarak silinir.
 
+**Oku** modunda fareyle 2–40 kelimelik bir bölüm seçtiğinde önce sayfanın R2 kayıtlarına bakılır. Analiz yoksa yalnız seçilen metin (en fazla 600 karakter) Workers AI’a gönderilir. Sağ panelde Türkçe çeviri, cümle yapısı, sözcüklerin temel biçimleri ve çekim nedenleri gösterilir. Başarılı sonuçlar kullanıcı ve sayfa bazında R2’de süre sınırı olmadan saklanır. Metni düzenlemek eski analizleri silmez. **Yeniden analiz et** AI kotası kullanır ve başarılı olursa önceki sonucu değiştirir. Kitap silindiğinde analizleri de silinir. Tek kelime seçiminde sözlük açılır.
+
+**Oku** panelinde renkler özneyi, fiili, Akkusativ, Dativ ve edatları gösterir. **Neden böyle?** ve takip soruları seçilen cümleyle birlikte Workers AI’a gider. Dinleme tarayıcının Almanca ses desteğine bağlıdır.
+
+- **Gramer defteri** kayıtlı analizleri konularına göre gruplar. Etiketler yapay zekânın açıklamalarından çıkarılır.
+- **Tekrar kartları** yeni kelimeleri ve hatalı alıştırmaları bir gün sonra getirir. Başarıyla 3, 7 ve ardından 14 günlük aralıklara geçilir. Yanlışta süre bir güne iner. Aynı kelimeye iki kez bakmak onu bugüne alır. Eski kayıtlı kelimeler ilk tekrara hazırdır.
+- **Gelişimim** mevcut metinlerin kelime sayısını, üç başarılı tekrara ulaşan kelimeleri ve elle işaretlenen zor konuları gösterir. Haftalık grafik kayıtlı sayfada son etkileşimden itibaren en çok 60 saniye boyunca görünür sekmede geçen süreyi sayar. İlerleme sayfayla birlikte saklanır ve kitap silinince silinir.
+
 ## Sözlük
 
 Access korumalı `GET /api/dictionary?word=schreiben` aynı Worker üzerinde [Ferheng/FreeDict 0.2.2](https://github.com/freedict/fd-dictionaries/tree/master/deu-tur) verisini kullanır. Dış API anahtarı gerekmez. Tam sözcük eşleşmesi yapar, çekimli biçimler eksik olabilir. Veri GPL-2.0-or-later lisanslıdır. Kaynak, lisans ve dönüştürme betiği [public/freedict](public/freedict/) altında. `python3 public/freedict/build.py` dizini yeniden oluşturur.

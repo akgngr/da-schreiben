@@ -78,6 +78,11 @@ try {
           : model,
       });
     }
+    if (url.pathname === "/test-controls.js")
+      return route.fulfill({
+        contentType: "text/javascript",
+        body: await readFile("src/speech.js"),
+      });
     if (process.env.SPEECH_TEST_URL) return route.continue();
     if (url.pathname === "/")
       return route.fulfill({ contentType: "text/html", body: "<body></body>" });
@@ -104,6 +109,7 @@ try {
             if (data.loading) return;
             if (data.error) return reject(Error(data.error));
             n++;
+            if (!data.last) w.postMessage({ id: 1, next: true });
             if (data.last) {
               clearTimeout(timeout);
               resolve([data.pcm[1], n]);
@@ -112,15 +118,41 @@ try {
           };
           w.postMessage({
             id: 1,
-            text: "Heute scheint die Sonne. ".repeat(10),
+            text: "Es war früh an diesem Morgen. Gerade zeigten sich die ersten Sonnenstrahlen am Horizont und in Rocky Beach lag alles noch friedlich in den Betten. ".repeat(
+              rate === 1 ? 1 : 12,
+            ),
             rate,
           });
         }),
       rate,
     );
     assert.ok(Math.abs(result[0] - 1 / rate) < 0.001);
-    assert.ok(result[1] >= 2);
+    assert.ok(result[1] >= (rate === 1 ? 2 : 24));
   }
+  await p.evaluate(async () => {
+    const { audioControls } = await import("/test-controls.js");
+    const start = AudioBufferSourceNode.prototype.start;
+    window.played = 0;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      window.played++;
+      return start.apply(this, args);
+    };
+    document.body.replaceChildren(
+      audioControls(
+        "Es war früh an diesem Morgen. Gerade zeigten sich die ersten Sonnenstrahlen am Horizont und in Rocky Beach lag alles noch friedlich in den Betten. ".repeat(
+          4,
+        ),
+      ),
+    );
+  });
+  await p.getByText("▶ Dinle").click();
+  await p.waitForFunction(
+    () =>
+      window.played >= 12 &&
+      document.querySelector(".listen small").textContent === "",
+    null,
+    { timeout: 10000 },
+  );
   assert.equal(downloads, 2);
   console.log("Speech PASS");
 } finally {

@@ -46,13 +46,20 @@ function receive({ data }) {
     node.buffer = buffer;
     node.connect(context.destination);
     item.nodes.add(node);
+    // Keep at most one segment ahead of playback.
+    const advance = () => worker?.postMessage({ id: item.id, next: true });
+    const queued = item.nodes.size > 1;
+    item.more = !data.last;
+    if (!queued && item.more) advance();
     node.onended = () => {
       item.nodes.delete(node);
-      if (current === item && data.last) stopSpeech();
+      if (current !== item) return;
+      if (data.last) stopSpeech();
+      else if (item.nodes.size && item.more) advance();
     };
     const start = Math.max(context.currentTime, item.next);
     node.start(start);
-    item.next = start + buffer.duration + 0.12;
+    item.next = start + buffer.duration + data.pause;
     item.status.textContent = "Kerstin";
   } catch {
     fail();
@@ -107,7 +114,7 @@ export function audioControls(text) {
       context.resume().catch(() => {
         if (current === item) fail();
       });
-      worker ??= new Worker("/piper/kerstin.js");
+      worker ??= new Worker("/piper/kerstin.js?v=3");
       worker.onmessage = receive;
       worker.onerror = () =>
         fail("Kerstin başlatılamadı. Sayfayı yenileyip tekrar dene.");
